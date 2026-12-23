@@ -9,16 +9,19 @@ const press = (box, on) => [...box.children].forEach(b => b.setAttribute('aria-p
 // ---------- واتساب ----------
 const send = text => { if (S.whatsapp) return open(`https://wa.me/${S.whatsapp}?text=${encodeURIComponent(text)}`, '_blank', 'noopener'); $('msg').textContent = text; $('dlg').showModal(); };
 const link = s => S.demo ? '' : `\n${new URL(href(s), location.href)}`;
-$('hello').onclick = $('hello2').onclick = () => send(`السلام عليكم، شفت موقع ${S.name} وعايز أستفسر.`);
+$('hello').onclick = () => send(`السلام عليكم، شفت موقع ${S.name} وعايز أستفسر.`);
+// في صفحة السكوتر، واتساب الشريط السفلي بيبعت اسم الموديل واللون
+$('hello2').onclick = () => $(own ? 'ask' : 'hello').click();
+$('seek').onclick = () => { scrollTo({ top: 0, behavior: 'instant' }); $('q').focus(); };
 
 if ($('say')) $('say').onclick = () => send(`السلام عليكم، اشتريت من ${S.name} وده رأيي:\nالاسم:\nالسكوتر:\nرأيي:\nموافق إن الرأي يتنشر على الموقع: نعم / لا`);
 
 // ---------- البحث: اقتراحات في كل الصفحات، وفلترة المعرض في الصفحات اللي فيها معرض ----------
-const cards = $('grid') && [...$('grid').children]; let fuel = '', kind = '', limit = 24;
+const cards = $('grid') && [...$('grid').children]; let fuel = '', kind = '', limit = matchMedia('(max-width: 860px)').matches ? 10 : 24;
 const filter = () => {
   const q = $('q').value, dir = +$('sort').value, key = c => ({ c, price: +c.dataset.price }), order = dir ? cards.map(key).sort((a, b) => byPrice(dir)(a, b)).map(x => x.c) : cards; let n = 0;
   for (const c of order) c.hidden = !((!fuel || c.dataset.fuel === fuel) && (!kind || c.dataset.kind === kind) && (!$('brand').value || c.dataset.brand === $('brand').value) && (!$('budget').value || (c.dataset.price && +c.dataset.price <= +$('budget').value)) && matches(c.dataset.s, q)) || ++n > limit;
-  $('grid').append(...order); $('rest').hidden = n <= limit; $('rest').textContent = `اعرض الباقي (${n - limit})`;
+  $('grid').append(...order); $('rest').hidden = n <= limit; $('rest').textContent = `اعرض كمان (باقي ${n - limit})`;
   $('count').textContent = `${n} سكوتر`; $('none').hidden = n > 0;
 };
 const hits = () => {
@@ -32,7 +35,7 @@ $('find').onfocusout = e => { if (e.relatedTarget && !$('find').contains(e.relat
 $('find').onkeydown = e => { if (e.key === 'Escape') $('hits').hidden = true; };
 $('find').onsubmit = e => { if (!cards) return; e.preventDefault(); $('hits').hidden = true; $('q').blur(); $('list').scrollIntoView(); };
 if (cards) {
-  $('rest').onclick = () => { const first = [...$('grid').children].filter(c => !c.hidden).length; limit = Infinity; filter(); [...$('grid').children].filter(c => !c.hidden)[first]?.querySelector('a').focus(); };
+  $('rest').onclick = () => { const first = [...$('grid').children].filter(c => !c.hidden).length; limit += 20; filter(); [...$('grid').children].filter(c => !c.hidden)[first]?.querySelector('a').focus({ preventScroll: true }); };
   $('sort').onchange = $('brand').onchange = $('budget').onchange = filter;
   $('kinds').onclick = e => { const b = e.target.closest('button'); if (!b) return; kind = b.dataset.k; press($('kinds'), b); filter(); };
   $('clear').onclick = () => { $('q').value = $('brand').value = $('budget').value = ''; $('kinds').children[0].click(); $('fuel')?.children[0].click(); filter(); };
@@ -52,7 +55,7 @@ $('vs').onclick = () => { const [a, b] = picks; picks = []; tray(); if (!$('tabl
 
 // ---------- المسرح ----------
 const NAMES = { s: 'الجنب اليمين', q: 'من قدام يمين', f: 'الوش', ql: 'من قدام شمال', l: 'الجنب الشمال', bl: 'من ورا شمال', b: 'من ورا يمين' }, RING = Object.keys(NAMES);
-let cur, color = 0, at = 0, ring = [], wanted, turnable;
+let cur, color = 0, ring = [], pos = 0, goal = 0, vel = 0, held = false, raf = 0;
 const move = (e, from, ms) => calm || e.animate([from, {}], { duration: ms, easing: 'cubic-bezier(.2,.8,.2,1)' });
 
 // كل صورة ليها كادر واحد بيفضل في الذاكرة: الصغيرة بتظهر الأول، والكبيرة بتحل محلها لما تبقى جاهزة
@@ -60,30 +63,53 @@ const pool = new Map();
 const wait = ms => new Promise(r => setTimeout(r, ms));
 // decode لوحده بيستنى رسم الشاشة وممكن يتأخر على الأجهزة البطيئة، فآخره 80 مللي
 const load = (src, priority = 'auto', props = {}) => { const i = el('img', { alt: '', draggable: false, fetchPriority: priority, ...props }); const ok = new Promise((y, n) => { i.onload = y; i.onerror = n; }); i.src = src; return ok.then(() => Promise.race([i.decode(), wait(80)])).then(() => i); };
+// حدود السكوتر جوه الصورة (الوسط والعرض والطول)، عشان وهو بيلف العرض يتغير تدريجي من زاوية للتانية
+const pen = el('canvas', { width: 63, height: 45 }).getContext('2d', { willReadFrequently: true });
+const outline = img => {
+  pen.clearRect(0, 0, 63, 45); pen.drawImage(img, 0, 0, 63, 45); const a = pen.getImageData(0, 0, 63, 45).data; let l = 63, r = 0, top = 45;
+  for (let i = 0; i < 63 * 45; i++) if (a[i * 4 + 3] > 90) { const x = i % 63; l = Math.min(l, x); r = Math.max(r, x + 1); top = Math.min(top, i / 63 | 0); }
+  return r > l ? { c: (l + r) / 126, w: (r - l) / 63, h: (45 - top) / 45 } : { c: .5, w: 1, h: 1 };
+};
 const frame = (v, priority) => {
   if (pool.has(v)) return pool.get(v);
-  const box = el('div', { className: 'frame' }), f = { box, sharp: null };
+  const box = el('div', { className: 'frame' }), f = { box, sharp: null, fit: null };
   // الواضحة بتتحط فوق المصغّرة بعد ما تتفك بالكامل، ومفيش src بيتغير، فالسكوتر مبيختفيش
-  f.ready = load(tiny(v), priority).then(i => box.append(el('img', { src: i.src, className: 'mirror', alt: '', draggable: false }), i));
-  f.up = p => f.sharp ??= f.ready.then(() => load(big(v), p)).then(i => { box.append(i); setTimeout(() => box.children[1].remove(), 120); }).catch(() => { f.sharp = null; });
+  f.ready = load(tiny(v), priority).then(i => box.append(el('img', { src: i.src, className: 'mirror', alt: '', draggable: false }), i)).then(() => { f.fit = outline(box.lastChild); });
+  f.up = p => f.sharp ??= f.ready.then(() => load(big(v), p)).then(async i => { while (raf || held) await wait(60); box.append(i); setTimeout(() => box.children[1].remove(), 120); }).catch(() => { f.sharp = null; });
   f.ready.catch(() => pool.delete(v)); pool.set(v, f); return f;
 };
-const angle = (i, dir) => {
-  at = (i + ring.length) % ring.length; const v = ring[at][1], f = frame(v, 'high'); wanted = v; press(document.querySelector('.tools'), document.querySelector('.tools').children[at]);
-  // الصورة الحالية بتفضل مكانها لحد ما الجديدة تجهز، فمفيش لحظة فاضية
-  f.ready.then(() => {
-    if (wanted !== v) return; const old = $('frames').querySelector('.on'); $('frames').ariaLabel = `سكوتر ${cur.ar}، ${NAMES[ring[at][0]]}`;
-    if (old !== f.box) { $('frames').append(f.box); f.box.getBoundingClientRect(); old?.classList.remove('on'); f.box.classList.add('on'); if (dir) move(f.box, { transform: `rotateY(${dir * 16}deg)` }, 300); setTimeout(() => $('frames').querySelectorAll('.frame:not(.on)').forEach(x => x.remove()), 260); }
-    turnable.then(() => wanted === v && f.up('high'));
-  }, () => {});
+const mod = i => (i % ring.length + ring.length) % ring.length, ramp = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
+// pos رقم مستمر: 2.4 يعني بين الزاوية 2 و3. الاتنين بياخدوا نفس العرض والطول في نفس اللحظة، والتبديل بينهم في النص
+const draw = () => {
+  const lo = Math.floor(pos), near = Math.round(pos), ok = i => frame(ring[mod(i)][1]).fit; let t = pos - lo; t = t * t * (3 - 2 * t); let A = ok(lo), B = ok(lo + 1);
+  if (!A && !B) return; if (!A) { t = 1; A = B; } if (!B) { t = 0; B = A; }
+  const mix = k => A[k] ** (1 - t) * B[k] ** t, look = new Map();
+  const put = (i, f, turn, opacity) => { const s = mix('w') / f.w; look.set(mod(i), { opacity, transform: `translateX(${((mix('c') - .5 - (f.c - .5) * s) * 100).toFixed(2)}%) scale(${s.toFixed(4)},${(mix('h') / f.h).toFixed(4)}) rotateY(${turn.toFixed(2)}deg)` }); };
+  if (t < .66) put(lo, A, -t * 24, 1 - ramp(t, .5, .66)); if (t > .34) put(lo + 1, B, (1 - t) * 24, ramp(t, .34, .5));
+  const mine = ring.map(r => frame(r[1]).box);
+  mine.forEach((b, i) => { b.classList.remove('out'); b.classList.toggle('on', i === mod(t === 1 ? lo + 1 : t === 0 ? lo : near)); Object.assign(b.style, look.get(i) ?? { opacity: 0, transform: 'none' }); if (b.parentNode !== $('frames')) $('frames').append(b); });
+  // صور اللون أو الموديل القديم بتفضل لحد ما الجديدة تظهر، وبعدها بتختفي بهدوء
+  for (const b of $('frames').children) if (!mine.includes(b) && !b.classList.contains('out')) { b.classList.remove('on'); b.classList.add('out'); b.style.opacity = 0; setTimeout(() => b.classList.contains('out') && b.remove(), 260); }
 };
+let last = 0;
+const tick = now => {
+  const dt = Math.min(.032, (now - last) / 1000); last = now;
+  if (!held) { vel += ((goal - pos) * 110 - vel * 20) * dt; pos += vel * dt; if (calm || Math.abs(goal - pos) < .002 && Math.abs(vel) < .02) { pos = goal; vel = 0; } }
+  draw(); raf = held || pos !== goal ? requestAnimationFrame(tick) : 0;
+};
+const go = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+const mark = () => { const i = mod(Math.round(goal)), box = document.querySelector('.tools'); press(box, box.children[i]); $('frames').ariaLabel = `سكوتر ${cur.ar}، ${NAMES[ring[i][0]]}`; };
+const spin = to => { goal = to; mark(); go(); }, step = d => spin(Math.round(goal) + d);
 const paint = (i, dir) => {
-  color = i; const k = cur.colors[i], first = Object.keys(k.views)[0], box = document.querySelector('.tools'); press($('colors'), $('colors').children[i]); $('cname').textContent = k.n;
-  ring = Object.entries(k.views).sort((a, b) => RING.indexOf(a[0]) - RING.indexOf(b[0]));
+  const k = cur.colors[i], box = document.querySelector('.tools'), stay = dir === undefined && ring[mod(Math.round(goal))]?.[0], first = stay in k.views ? stay : Object.keys(k.views)[0];
+  color = i; press($('colors'), $('colors').children[i]); $('cname').textContent = k.n;
+  const mine = ring = Object.entries(k.views).sort((a, b) => RING.indexOf(a[0]) - RING.indexOf(b[0]));
   box.hidden = $('hint').hidden = $('prev').hidden = $('next').hidden = ring.length < 2;
-  box.replaceChildren(...ring.map(([n, v], j) => el('button', { type: 'button', ariaLabel: NAMES[n], title: NAMES[n], onclick: () => angle(j, j > at ? 1 : -1) }, el('img', { src: tiny(v), alt: '', width: 56, height: 40, draggable: false }))));
+  box.replaceChildren(...ring.map(([n, v], j) => el('button', { type: 'button', ariaLabel: NAMES[n], title: NAMES[n], onclick: () => { const n = ring.length, d = mod(j - Math.round(goal)); step(d > n / 2 ? d - n : d); } }, el('img', { src: tiny(v), alt: '', width: 56, height: 40, draggable: false }))));
+  pos = goal = ring.findIndex(r => r[0] === first); vel = 0; mark();
   // كل الزوايا المصغّرة الأول عشان اللفّ يشتغل فورًا، وبعدها الواضحة
-  turnable = Promise.allSettled(ring.map(r => frame(r[1], 'high').ready)); const mine = cur; angle(ring.findIndex(r => r[0] === first), dir); turnable.then(async () => { for (const r of ring) { if (cur !== mine) return; await frame(r[1]).up(); } });
+  const all = ring.map(r => frame(r[1], 'high').ready.then(() => { if (ring === mine) draw(); })), start = ring[goal]; if (dir) all[goal].then(() => move($('frames'), { transform: `rotateY(${dir * 16}deg)` }, 300), () => {});
+  Promise.allSettled(all).then(async () => { for (const r of [start, ...ring]) { if (ring !== mine) return; await frame(r[1], 'high').up('high'); } });
 };
 const show = (id, dir = 0) => {
   cur = list.find(s => s.id === id) ?? list.find(s => s.id === S.front?.[0]) ?? list[0];
@@ -98,13 +124,13 @@ const show = (id, dir = 0) => {
   if ($('pm')) { if (cur.price) $('pm').value = cur.id; pay(true); }
 };
 if ($('frames')) {
-  // السحب: السكوتر بيميل مع صباعك، وكل 42 بكسل زاوية
-  let x0 = null; const v = $('frames'), lean = d => v.style.setProperty('--lean', `${d * .22}deg`);
-  v.onpointerdown = e => { if (ring.length < 2) return; x0 = e.clientX; v.setPointerCapture(e.pointerId); v.classList.add('drag'); };
-  v.onpointermove = e => { if (x0 === null) return; const d = e.clientX - x0; if (Math.abs(d) > 42) { angle(at + (d < 0 ? 1 : -1)); x0 = e.clientX; lean(0); } else lean(d); };
-  v.onpointerup = v.onpointercancel = () => { x0 = null; v.classList.remove('drag'); lean(0); };
-  $('prev').onclick = () => angle(at - 1, -1); $('next').onclick = () => angle(at + 1, 1);
-  document.querySelector('.view').onkeydown = e => { const d = { ArrowLeft: 1, ArrowRight: -1 }[e.key]; if (d && ring.length > 1) { e.preventDefault(); angle(at + d, d); } };
+  // السحب: السكوتر ماشي مع صباعك بالظبط، ولما تسيبه بيكمل بهدوء لأقرب زاوية
+  let x = 0, at = 0; const v = $('frames');
+  v.onpointerdown = e => { if (ring.length < 2) return; x = e.clientX; at = e.timeStamp; vel = 0; held = true; v.setPointerCapture(e.pointerId); v.classList.add('drag'); go(); };
+  v.onpointermove = e => { if (!held) return; const d = (x - e.clientX) / 80, dt = Math.max(1, e.timeStamp - at) / 1000; x = e.clientX; at = e.timeStamp; pos += d; vel = vel * .6 + d / dt * .4; goal = pos; };
+  v.onpointerup = v.onpointercancel = e => { if (!held) return; held = false; v.classList.remove('drag'); if (e.timeStamp - at > 80) vel = 0; vel = Math.max(-9, Math.min(9, vel)); spin(Math.round(pos + vel * .12)); };
+  $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
+  document.querySelector('.view').onkeydown = e => { const d = { ArrowLeft: 1, ArrowRight: -1 }[e.key]; if (d && ring.length > 1) { e.preventDefault(); step(d); } };
   $('ask').onclick = () => send(`السلام عليكم، عايز أعاين ${[cur.ar, motor(cur)].filter(Boolean).join(' ')} لون ${cur.colors[color].n}.\nموجود؟ وسعره كام النهارده؟${link(cur)}`);
 }
 // العمق: الأوضة بتتحرك مع الماوس أبطأ من السكوتر
@@ -122,7 +148,7 @@ if ($('table')) {
     const [a, b] = ['a', 'b'].map(i => list.find(s => s.id === $(i).value)); for (const [i, s] of [['ia', a], ['ib', b]]) { $(i).src = small(pic(s.id, true)); $(i).alt = s.ar; }
     $('table').innerHTML = `<thead><tr><th scope="col">${a.ar}</th><th></th><th scope="col">${b.ar}</th></tr></thead><tbody>${rows.filter(r => !r[4] || [a, b].some(s => s.fuel === r[4])).map(([t, text, n, w, only]) => { const cell = (x, y) => `<td${w && n(x) && n(y) && (n(x) - n(y)) * w > 0 ? ' class="win"' : ''}>${only && x.fuel !== only ? '—' : text(x) || ASK}</td>`; return `<tr>${cell(a, b)}<th scope="row">${t}</th>${cell(b, a)}</tr>`; }).join('')}</tbody>`;
   };
-  $('b').selectedIndex = Math.min(2, list.length - 1); for (const i of ['a', 'b']) { const v = new URLSearchParams(location.search).get(i); if (list.some(s => s.id === v)) $(i).value = v; } $('a').onchange = $('b').onchange = compare; compare();
+  $('a').value = front[0].id; $('b').value = (front[1] ?? front[0]).id; for (const i of ['a', 'b']) { const v = new URLSearchParams(location.search).get(i); if (list.some(s => s.id === v)) $(i).value = v; } $('a').onchange = $('b').onchange = compare; compare();
 }
 
 // ---------- القسط ----------

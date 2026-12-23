@@ -22,4 +22,4 @@
 
 **التشغيل محليًا**: `python -m http.server 8790`
 
-**هوية معرض تاني**: انسخ الفولدر، وزوّد في `shop.js`: `theme` (ملف CSS ألوان بعد `style.css`)، `logo`، `slogan`، `branches`، `notice` (شريط فوق الموقع). مثال جاهز: `D:\Motion\batal-site`.
+**هوية معرض تاني**: انسخ الفولدر، وزوّد في `shop.js`: `theme` (ملف CSS ألوان بعد `style.css`)، `logo`، `slogan`، `branches`، `notice` (شريط فوق الموقع). `D:\Motion\batal-site` نسخة بتصميم مستقل (`style.css` و`build.mjs` و`js/app.js` بتوعها مختلفين)، فمتنسخش الملفات دي بين الموقعين.

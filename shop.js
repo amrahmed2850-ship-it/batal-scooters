@@ -5,7 +5,6 @@ window.SHOP = {
   name: 'البطل سكوترز',
   slogan: 'البطل أفعال مش كلام', // من هاشتاج المعرض
   notice: 'نموذج مقترح للمعرض، مش الموقع الرسمي',
-  theme: 'theme.css',
   logo: 'logo.webp',
   city: 'المنصورة',
   whatsapp: '', // دولي بأرقام بس: 201xxxxxxxxx

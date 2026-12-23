@@ -9,15 +9,15 @@ const press = (box, on) => [...box.children].forEach(b => b.setAttribute('aria-p
 // ---------- واتساب ----------
 const send = text => { if (S.whatsapp) return open(`https://wa.me/${S.whatsapp}?text=${encodeURIComponent(text)}`, '_blank', 'noopener'); $('msg').textContent = text; $('dlg').showModal(); };
 const link = s => S.demo ? '' : `\n${new URL(href(s), location.href)}`;
-$('hello').onclick = () => send(`السلام عليكم، شفت موقع ${S.name} وعايز أستفسر.`);
+$('hello').onclick = $('hello2').onclick = () => send(`السلام عليكم، شفت موقع ${S.name} وعايز أستفسر.`);
 
 if ($('say')) $('say').onclick = () => send(`السلام عليكم، اشتريت من ${S.name} وده رأيي:\nالاسم:\nالسكوتر:\nرأيي:\nموافق إن الرأي يتنشر على الموقع: نعم / لا`);
 
 // ---------- البحث: اقتراحات في كل الصفحات، وفلترة المعرض في الصفحات اللي فيها معرض ----------
-const cards = $('grid') && [...$('grid').children]; let fuel = '', limit = 24;
+const cards = $('grid') && [...$('grid').children]; let fuel = '', kind = '', limit = 24;
 const filter = () => {
   const q = $('q').value, dir = +$('sort').value, key = c => ({ c, price: +c.dataset.price }), order = dir ? cards.map(key).sort((a, b) => byPrice(dir)(a, b)).map(x => x.c) : cards; let n = 0;
-  for (const c of order) c.hidden = !((!fuel || c.dataset.fuel === fuel) && matches(c.dataset.s, q)) || ++n > limit;
+  for (const c of order) c.hidden = !((!fuel || c.dataset.fuel === fuel) && (!kind || c.dataset.kind === kind) && (!$('brand').value || c.dataset.brand === $('brand').value) && (!$('budget').value || (c.dataset.price && +c.dataset.price <= +$('budget').value)) && matches(c.dataset.s, q)) || ++n > limit;
   $('grid').append(...order); $('rest').hidden = n <= limit; $('rest').textContent = `اعرض الباقي (${n - limit})`;
   $('count').textContent = `${n} سكوتر`; $('none').hidden = n > 0;
 };
@@ -33,20 +33,33 @@ $('find').onkeydown = e => { if (e.key === 'Escape') $('hits').hidden = true; };
 $('find').onsubmit = e => { if (!cards) return; e.preventDefault(); $('hits').hidden = true; $('q').blur(); $('list').scrollIntoView(); };
 if (cards) {
   $('rest').onclick = () => { const first = [...$('grid').children].filter(c => !c.hidden).length; limit = Infinity; filter(); [...$('grid').children].filter(c => !c.hidden)[first]?.querySelector('a').focus(); };
-  $('sort').onchange = filter; $('clear').onclick = () => { $('q').value = ''; $('fuel')?.children[0].click(); filter(); };
+  $('sort').onchange = $('brand').onchange = $('budget').onchange = filter;
+  $('kinds').onclick = e => { const b = e.target.closest('button'); if (!b) return; kind = b.dataset.k; press($('kinds'), b); filter(); };
+  $('clear').onclick = () => { $('q').value = $('brand').value = $('budget').value = ''; $('kinds').children[0].click(); $('fuel')?.children[0].click(); filter(); };
   if ($('fuel')) $('fuel').onclick = e => { const b = e.target.closest('button'); if (!b) return; fuel = b.dataset.f; press($('fuel'), b); filter(); };
   $('q').value = new URLSearchParams(location.search).get('q') ?? ''; filter();
 }
 
+// ---------- اختيار اتنين للمقارنة من الكروت ----------
+let picks = [];
+const tray = () => {
+  document.querySelectorAll('.pick').forEach(b => { const on = picks.includes(b.parentNode.dataset.id); b.setAttribute('aria-pressed', on); b.textContent = on ? 'اخترته' : 'قارن'; });
+  $('tray').hidden = !picks.length; $('vs').hidden = picks.length < 2; $('picked').textContent = picks.map(i => list.find(s => s.id === i).ar).join(' و') + (picks.length < 2 ? '، اختار واحد كمان' : '');
+};
+document.querySelectorAll('.pick').forEach(b => { b.onclick = () => { const i = b.parentNode.dataset.id; picks = picks.includes(i) ? picks.filter(x => x !== i) : [...picks, i].slice(-2); tray(); }; });
+$('drop').onclick = () => { picks = []; tray(); };
+$('vs').onclick = () => { const [a, b] = picks; picks = []; tray(); if (!$('table')) return void (location.href = `${root || './'}?a=${a}&b=${b}#compare`); $('a').value = a; $('b').value = b; $('a').onchange(); $('compare').scrollIntoView(); };
+
 // ---------- المسرح ----------
 const NAMES = { l: 'شمال', ql: 'زاوية 2', f: 'وش', q: 'زاوية', s: 'جنب', b: 'ضهر', bl: 'ضهر 2' };
 let cur, color = 0, at = 0;
-const angle = i => {
-  const v = Object.entries(cur.colors[color].views), box = document.querySelector('.tools'); at = (i + v.length) % v.length; $('still').src = big(v[at][1]);
-  box.hidden = $('hint').hidden = v.length < 2; box.replaceChildren(...v.map(([k], n) => el('button', { type: 'button', textContent: NAMES[k], onclick: () => { angle(n); box.children[n].focus(); } }))); press(box, box.children[at]);
+const move = (e, from, ms) => calm || e.animate([from, {}], { duration: ms, easing: 'cubic-bezier(.2,.8,.2,1)' });
+const angle = (i, dir) => {
+  const v = Object.entries(cur.colors[color].views), box = document.querySelector('.tools'); at = (i + v.length) % v.length; $('still').src = $('mirror').src = big(v[at][1]); if (dir) move($('still'), { transform: `rotateY(${dir * 28}deg)`, opacity: .35 }, 320);
+  box.hidden = $('hint').hidden = v.length < 2; box.replaceChildren(...v.map(([k], n) => el('button', { type: 'button', textContent: NAMES[k], onclick: () => { angle(n, n > at ? 1 : -1); box.children[n].focus(); } }))); press(box, box.children[at]);
 };
-const paint = i => { color = i; const k = cur.colors[i]; press($('colors'), $('colors').children[i]); $('cname').textContent = k.n; document.querySelector('.stage').style.setProperty('--tint', `color-mix(in oklab, ${k.paint} 34%, var(--base,#e9e7e1))`); angle(0); Object.values(k.views).forEach(v => { new Image().src = big(v); }); };
-const show = id => {
+const paint = i => { color = i; const k = cur.colors[i]; press($('colors'), $('colors').children[i]); $('cname').textContent = k.n; angle(0); Object.values(k.views).forEach(v => { new Image().src = big(v); }); };
+const show = (id, dir = 0) => {
   cur = list.find(s => s.id === id) ?? list[0];
   $('ghost').textContent = cur.name; $('ghost').style.setProperty('--n', Math.max(cur.name.length, 6));
   $('kind').textContent = `${cur.brand} · ${FUEL[cur.fuel]}`; $('name').textContent = cur.ar; $('line').textContent = cur.line;
@@ -55,14 +68,20 @@ const show = id => {
   $('colors').replaceChildren(...cur.colors.map((k, i) => { const b = el('button', { type: 'button', ariaLabel: k.n, title: k.n, onclick: () => paint(i) }); b.style.setProperty('--p', k.paint); return b; }));
   $('still').alt = `سكوتر ${cur.ar}`; if ($('more')) $('more').href = href(cur);
   if ($('rail')) { const btn = [...$('rail').children].find(b => b.dataset.id === cur.id); press($('rail'), btn); if (btn) $('rail').scrollTo({ left: btn.offsetLeft - ($('rail').clientWidth - btn.offsetWidth) / 2, behavior: calm ? 'auto' : 'smooth' }); }
-  paint(0); if ($('pm')) { if (cur.price) $('pm').value = cur.id; pay(true); }
+  paint(0); if (dir) { move(document.querySelector('.bike'), { transform: `translate3d(${dir * 45}%,-5%,-500px) rotateY(${dir * -40}deg)`, opacity: 0 }, 620); move($('ghost'), { transform: `translateX(${dir * 12}%)`, opacity: 0 }, 620); }
+  if ($('pm')) { if (cur.price) $('pm').value = cur.id; pay(true); }
 };
 if ($('still')) {
   let x0 = null; const v = $('still'); v.onpointerdown = e => { x0 = e.clientX; v.setPointerCapture(e.pointerId); };
-  v.onpointermove = e => { if (x0 === null) return; const d = e.clientX - x0; if (Math.abs(d) > 55) { angle(at + (d > 0 ? 1 : -1)); x0 = e.clientX; } }; v.onpointerup = v.onpointercancel = () => { x0 = null; };
+  v.onpointermove = e => { if (x0 === null) return; const d = e.clientX - x0; if (Math.abs(d) > 55) { angle(at + (d > 0 ? 1 : -1), d > 0 ? -1 : 1); x0 = e.clientX; } }; v.onpointerup = v.onpointercancel = () => { x0 = null; };
   $('ask').onclick = () => send(`السلام عليكم، عايز أعاين ${[cur.ar, motor(cur)].filter(Boolean).join(' ')} لون ${cur.colors[color].n}.\nموجود؟ وسعره كام النهارده؟${link(cur)}`);
 }
-$('rail')?.append(...list.slice(0, 14).map(s => { const b = el('button', { type: 'button', onclick: () => { history.replaceState(null, '', `#${s.id}`); show(s.id); } }, el('img', { src: small(pic(s.id)), alt: '', width: 112, height: 80 }), s.ar); b.dataset.id = s.id; return b; }));
+// العمق: الأوضة بتتحرك مع الماوس أبطأ من السكوتر
+if ($('still') && !calm && matchMedia('(hover: hover)').matches) { const st = document.querySelector('.stage'); st.onpointermove = e => { const r = st.getBoundingClientRect(); st.style.setProperty('--mx', ((e.clientX - r.left) / r.width - .5).toFixed(3)); st.style.setProperty('--my', ((e.clientY - r.top) / r.height - .5).toFixed(3)); }; st.onpointerleave = () => { st.style.setProperty('--mx', 0); st.style.setProperty('--my', 0); }; }
+const front = list.slice(0, 14), pickBike = (s, dir) => { history.replaceState(null, '', `#${s.id}`); show(s.id, dir); };
+const step = d => pickBike(front[(front.findIndex(s => s.id === cur.id) + d + front.length) % front.length], -d);
+if ($('prev')) { $('prev').onclick = () => step(-1); $('next').onclick = () => step(1); }
+$('rail')?.append(...front.map((s, n) => { const b = el('button', { type: 'button', onclick: () => pickBike(s, n > front.indexOf(front.find(x => x.id === cur.id)) ? -1 : 1) }, el('img', { src: small(pic(s.id)), alt: '', width: 112, height: 80 }), s.ar); b.dataset.id = s.id; return b; }));
 
 // ---------- المقارنة ----------
 const opts = all => ['petrol', 'electric'].map(f => el('optgroup', { label: FUEL[f] }, ...all.filter(s => s.fuel === f).map(s => el('option', { value: s.id, textContent: s.ar })))).filter(g => g.children.length);
@@ -74,7 +93,7 @@ if ($('table')) {
     const [a, b] = ['a', 'b'].map(i => list.find(s => s.id === $(i).value)); for (const [i, s] of [['ia', a], ['ib', b]]) { $(i).src = small(pic(s.id, true)); $(i).alt = s.ar; }
     $('table').innerHTML = `<thead><tr><th scope="col">${a.ar}</th><th></th><th scope="col">${b.ar}</th></tr></thead><tbody>${rows.filter(r => !r[4] || [a, b].some(s => s.fuel === r[4])).map(([t, text, n, w, only]) => { const cell = (x, y) => `<td${w && n(x) && n(y) && (n(x) - n(y)) * w > 0 ? ' class="win"' : ''}>${only && x.fuel !== only ? '—' : text(x) || ASK}</td>`; return `<tr>${cell(a, b)}<th scope="row">${t}</th>${cell(b, a)}</tr>`; }).join('')}</tbody>`;
   };
-  $('b').selectedIndex = Math.min(2, list.length - 1); $('a').onchange = $('b').onchange = compare; compare();
+  $('b').selectedIndex = Math.min(2, list.length - 1); for (const i of ['a', 'b']) { const v = new URLSearchParams(location.search).get(i); if (list.some(s => s.id === v)) $(i).value = v; } $('a').onchange = $('b').onchange = compare; compare();
 }
 
 // ---------- القسط ----------

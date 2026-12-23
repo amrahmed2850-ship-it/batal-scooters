@@ -37,8 +37,8 @@ const ride = (x = innerWidth / 2, y = innerHeight / 2) => {
   $('ride').style.setProperty('--x', `${x}px`); $('ride').style.setProperty('--y', `${y}px`);
   $('ride').hidden = false; clearTimeout(ride.off); ride.off = setTimeout(() => { $('ride').hidden = true; }, 12000);
 };
-// الصفحة بتبدأ تتحمّل فورًا، والمشهد بيبان 650 مللي على الأقل عشان الدايرة تفتح بالكامل
-const leave = (url, x, y) => { ride(x, y); fetch(url, { priority: 'high' }).catch(() => {}); setTimeout(() => { location.href = url; }, calm ? 0 : 650); };
+// الصفحة بتبدأ تتحمّل فورًا، والمشهد بيبان 650 مللي على الأقل عشان الدايرة تفتح بالكامل. ومع توفير البطارية بيظهر ثابت من غير حركة
+const leave = (url, x, y) => { ride(x, y); fetch(url, { priority: 'high' }).catch(() => {}); setTimeout(() => { location.href = url; }, 650); };
 addEventListener('pageshow', () => { if ($('ride')) $('ride').hidden = true; });
 document.addEventListener('click', e => { const a = e.target.closest?.('a'); if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target || a.origin !== location.origin || a.pathname === location.pathname) return; e.preventDefault(); leave(a.href, e.clientX || undefined, e.clientY || undefined); });
 

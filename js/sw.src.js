@@ -6,6 +6,7 @@ self.addEventListener('fetch', e => {
   const { request: r } = e, u = new URL(r.url); if (r.method !== 'GET' || (u.origin !== location.origin && !/^fonts\.g/.test(u.hostname))) return;
   const saved = () => caches.match(r, { ignoreSearch: r.mode === 'navigate' });
   if (/\/photos\/|fonts\.g/.test(u.href)) return e.respondWith(saved().then(m => m ?? fetch(r).then(x => keep(r, x))));
-  const net = fetch(r).then(x => keep(r, x)); net.catch(() => {});
+  // no-cache: بيسأل السيرفر عن الجديد، عشان ملفات الشكل القديمة ماتفضلش 10 دقايق بعد أي تحديث
+  const net = fetch(r, r.mode === 'navigate' ? {} : { cache: 'no-cache' }).then(x => keep(r, x)); net.catch(() => {});
   e.respondWith(Promise.race([net, new Promise((_, no) => setTimeout(no, 3000))]).catch(async () => (await saved()) ?? net));
 });

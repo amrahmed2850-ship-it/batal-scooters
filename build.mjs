@@ -123,6 +123,18 @@ for (const f of ['electric', 'petrol']) {
 <details class="all-prices"><summary>كل أسعار سكوتر ${t} في جدول واحد</summary><table class="rows"><caption>أسعار ومواصفات سكوتر ${t}، ${CHECKED}</caption><thead><tr><th scope="col">الموديل</th><th scope="col">السعر</th><th scope="col">الموتور</th><th scope="col">${f === 'electric' ? 'المدى' : 'القوة'}</th></tr></thead><tbody>${items.map(s => `<tr><th scope="row"><a href="${root}${path(s)}">${s.ar}</a></th><td>${s.price ? `${num(s.price)} جنيه` : NOPRICE}</td><td>${motor(s) || 'اسأل المعرض'}</td><td>${(f === 'electric' ? rangeOf(s) : s.hp && `${s.hp} حصان`) || 'اسأل المعرض'}</td></tr>`).join('')}</tbody></table></details></section>` });
 }
 
+// ---------- جدول المواصفات: بطاقة لكل مجموعة، واللي مش متصنّف أو لوحده في مجموعته بينزل في البيانات العامة ----------
+const ico = d => NAV.electric.replace(/<path.*\/>/, `<path d="${d}"/>`);
+const GROUPS = [
+  ['الموتور والأداء', ico('M4 17a8.500 8.500 0 1 1 16 0M12 14.500l4-5M12 14.500h.01'), ['الموتور', 'السعة الفعلية', 'القوة', 'أقصى قدرة للموتور', 'العزم', 'السرعة القصوى', 'التبريد', 'نظام الوقود', 'استهلاك البنزين', 'تانك البنزين']],
+  ['البطارية والشحن', NAV.electric, ['المدى بالشحنة', 'وقت الشحن', 'البطارية', 'ضمان البطارية']],
+  ['المقاسات والوزن', ico('M3 16 16 3l5 5L8 21zM7 12l2 2M10 9l3 3M13 6l2 2'), ['الوزن', 'أقصى حمولة', 'ارتفاع الكرسي', 'الارتفاع عن الأرض', 'الطول × العرض × الارتفاع', 'الطول × العرض', 'بين العجلتين', 'العجل', 'الكاوتش', 'الكاوتش الأمامي', 'الكاوتش الخلفي']],
+  ['الأمان والتجهيزات', ico('M12 3l7.500 3v5.500c0 4.500-3 7.700-7.500 9.500-4.500-1.800-7.500-5-7.500-9.500V6zM8.500 12l2.500 2.500 4.500-5'), ['الفرامل', 'الأمان', 'الإضاءة', 'الشاشة', 'الرجوع للخلف', 'إضافات']]];
+const sheet = rows => {
+  const sets = GROUPS.map(([t, i, keys]) => [t, i, rows.filter(r => keys.includes(r[0])).sort((a, b) => keys.indexOf(a[0]) - keys.indexOf(b[0]))]).filter(g => g[2].length > 1), used = new Set(sets.flatMap(g => g[2]));
+  return `<div class="sheet">${[...sets, ['بيانات عامة', ico('M12 11v5.500M12 7.500h.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z'), rows.filter(r => !used.has(r))]].map(([t, i, rs]) => `<table><caption>${i}${t}</caption><tbody>${rs.map(([k, v]) => `<tr><th scope="row">${k}</th><td>${String(v).replace(/^([\d.,]+) (\D+)$/, '<b>$1</b> $2')}</td></tr>`).join('')}</tbody></table>`).join('')}</div>`;
+};
+
 // ---------- صفحة كل سكوتر ----------
 rmSync('scooters', { recursive: true, force: true });
 for (const s of list) {
@@ -142,7 +154,7 @@ for (const s of list) {
     body: root => `${stage(s, root)}
 <section class="wrap about"><nav class="crumbs" aria-label="مسار الصفحة"><a href="${root}">الرئيسية</a> / <a href="${root}${s.fuel}/">سكوتر ${t}</a> / <span>${s.ar}</span></nav><h2>${name}: الخلاصة</h2><p class="lead">${s.about}</p>
 <div class="duo why"><div><h3>يعجبك فيه</h3><ul>${s.good.map(x => `<li>${x}</li>`).join('')}</ul></div><div><h3>خد بالك</h3><ul>${s.note.map(x => `<li>${x}</li>`).join('')}</ul></div></div></section>
-<section class="wrap"><h2>كل المواصفات</h2><table class="full"><tbody>${rows.map(([k, v]) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`).join('')}</tbody></table></section>
+<section class="wrap"><h2>كل المواصفات</h2>${sheet(rows)}</section>
 ${s.price ? pay(true) : ''}
 ${faq(qs)}
 <section class="wrap shelf"><h2>قريب منه</h2><ul class="grid near">${near.map(x => card(x, root)).join('\n')}</ul></section>` });

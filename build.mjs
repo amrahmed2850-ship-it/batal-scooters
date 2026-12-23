@@ -67,9 +67,9 @@ ${sets.map(([k, t, os]) => `<div class="opts" id="by-${k}" role="group" aria-lab
 <p class="none" id="none" hidden>مفيش سكوتر بالاختيارات دي. <button id="clear">اعرض الكل</button></p>`;
 };
 const stage = (s, root, home) => `<section class="stage${home ? ' home' : ''}" aria-label="عرض السكوتر">
-<div class="view"><div class="room" aria-hidden="true"><i class="back"></i><i class="floor"></i><i class="side right"></i><i class="side left"></i><i class="roof"></i></div>
+<div class="view"><div class="room" aria-hidden="true"></div>
 <p class="ghost" id="ghost" dir="ltr" aria-hidden="true" style="--n:${Math.max(s.name.length, 6)}">${s.name}</p>
-<div class="bike"><i class="podium"></i><i class="shade"></i><div class="frames" id="frames" role="img" aria-label="${esc(`سكوتر ${full(s)}`)}"><div class="frame on"><img src="data:image/webp;base64,${readFileSync(`photos/r/${pic(s.id)}.webp`, 'base64')}" alt="${esc(`سكوتر ${full(s)}`)}" width="1000" height="714" draggable="false"></div></div></div>
+<div class="bike"><i class="shade"></i><div class="frames" id="frames" role="img" aria-label="${esc(`سكوتر ${full(s)}`)}"><div class="frame on"><img src="data:image/webp;base64,${readFileSync(`photos/r/${pic(s.id)}.webp`, 'base64')}" alt="${esc(`سكوتر ${full(s)}`)}" width="1000" height="714" draggable="false"></div></div></div>
 <div class="turn"><p class="hint" id="hint">اسحب السكوتر عشان تلفّه</p><div class="tools" role="group" aria-label="زوايا العرض"></div></div><button class="go" id="prev" type="button" aria-label="لفّ السكوتر يمين">›</button><button class="go" id="next" type="button" aria-label="لفّ السكوتر شمال">‹</button></div>
 ${home ? `<h1 class="site">سكوترات كهرباء وبنزين في ${esc(S.city)}</h1>` : ''}<div class="info"><div><p class="kind" id="kind">${s.brand} · ${FUEL[s.fuel]}</p>${home ? '<p class="name" id="name">' : '<h1 class="name" id="name">'}${s.ar}${home ? '</p>' : '</h1>'}<p class="line" id="line">${s.line}</p></div>
 <dl class="specs" id="specs"></dl><fieldset class="colors"><legend>اللون: <span id="cname"></span></legend><div id="colors"></div></fieldset></div>

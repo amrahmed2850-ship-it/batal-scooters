@@ -4,7 +4,18 @@ const $ = id => document.getElementById(id), S = window.SHOP, root = document.bo
 const egp = n => n ? `${num(n)} <small>جنيه</small>` : NOPRICE, big = v => `${root}photos/h/${v}.webp`, tiny = v => `${root}photos/r/${v}.webp`, small = v => `${root}photos/t/${v}.webp`, href = s => `${root}scooters/${s.slug}/`;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, ASK = 'اسأل المعرض';
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-const press = (box, on) => [...box.children].forEach(b => b.setAttribute('aria-pressed', b === on));
+// علامة الاختيار (::after) بتتزحلق من مكان الزرار القديم للجديد
+const slide = (a, b) => {
+  if (calm || !b || a === b) return;
+  const o = a?.getBoundingClientRect(), n = b.getBoundingClientRect();
+  b.animate([o?.width ? { transform: `translate(${(o.left + o.right - n.left - n.right) / 2}px,${o.top - n.top}px) scaleX(${o.width / n.width})` } : { opacity: 0, transform: 'scale(.7)' }, {}], { duration: 340, easing: 'cubic-bezier(.3,.9,.3,1)', pseudoElement: '::after' });
+};
+const press = (box, on) => { const old = [...box.children].find(b => b.getAttribute('aria-pressed') === 'true'); [...box.children].forEach(b => b.setAttribute('aria-pressed', b === on)); if (old) slide(old, on); };
+// زرار القسم في الهيدر بينوّر أول ما يتداس، قبل ما الصفحة تفتح
+const nav = document.querySelector('header nav'), here = nav.querySelector('[aria-current]');
+const light = a => { const old = nav.querySelector('[aria-current]'); old?.removeAttribute('aria-current'); a?.setAttribute('aria-current', 'page'); if (a) slide(old, a); };
+nav.addEventListener('click', e => { const a = e.target.closest('a'); if (a && /(electric|petrol)\/$/.test(a.pathname) && !(e.ctrlKey || e.metaKey || e.shiftKey)) light(a); });
+addEventListener('pageshow', e => { if (e.persisted) light(here); });
 
 // ---------- واتساب ----------
 const send = text => { if (S.whatsapp) return open(`https://wa.me/${S.whatsapp}?text=${encodeURIComponent(text)}`, '_blank', 'noopener'); $('msg').textContent = text; $('dlg').showModal(); };

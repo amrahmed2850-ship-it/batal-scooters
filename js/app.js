@@ -37,7 +37,7 @@ const filter = () => {
   const dir = +by.sort, key = c => ({ c, price: +c.dataset.price }), order = dir ? cards.map(key).sort((a, b) => byPrice(dir)(a, b)).map(x => x.c) : cards; let n = 0;
   for (const c of order) c.hidden = !fits(c) || ++n > limit;
   $('grid').append(...order); $('rest').hidden = n <= limit; $('rest').textContent = `اعرض كمان (باقي ${n - limit})`;
-  $('count').textContent = `${n} سكوتر`; $('none').hidden = n > 0;
+  $('count').textContent = `${n} سكوتر`; $('none').hidden = n > 0; $('reset').hidden = !n || !(fuel || $('q').value || document.querySelector('.tabs .set'));
 };
 const hits = () => {
   const q = $('q').value.trim(), found = q ? list.filter(s => matches(searchText(s), q)).slice(0, 5) : [];
@@ -56,6 +56,7 @@ if (cards) {
   const choose = (t, b) => { const g = t.dataset.g, first = b === panel(t).children[0]; by[g] = b.dataset.v; press(panel(t), b); t.classList.toggle('set', !first); t.lastChild.textContent = first ? t.dataset.t : b.lastChild.textContent; };
   for (const t of tabs) { choose(t, panel(t).children[0]); t.onclick = () => { for (const b of panel(t).children) b.hidden = b.dataset.v && !cards.some(c => fits(c, { ...by, [t.dataset.g]: b.dataset.v })); open(panel(t).hidden && t); }; panel(t).onclick = e => { const b = e.target.closest('button'); if (!b) return; choose(t, b); open(); t.focus({ preventScroll: true }); filter(); }; }
   $('clear').onclick = () => { $('q').value = ''; tabs.forEach(t => choose(t, panel(t).children[0])); open(); $('fuel')?.children[0].click(); filter(); };
+  $('reset').onclick = () => { $('clear').click(); $('tabs').children[0].focus({ preventScroll: true }); };
   if ($('fuel')) $('fuel').onclick = e => { const b = e.target.closest('button'); if (!b) return; fuel = b.dataset.f; press($('fuel'), b); filter(); };
   $('q').value = new URLSearchParams(location.search).get('q') ?? ''; filter();
 }

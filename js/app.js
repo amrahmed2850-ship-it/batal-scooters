@@ -17,10 +17,11 @@ $('seek').onclick = () => { scrollTo({ top: 0, behavior: 'instant' }); $('q').fo
 if ($('say')) $('say').onclick = () => send(`السلام عليكم، اشتريت من ${S.name} وده رأيي:\nالاسم:\nالسكوتر:\nرأيي:\nموافق إن الرأي يتنشر على الموقع: نعم / لا`);
 
 // ---------- البحث: اقتراحات في كل الصفحات، وفلترة المعرض في الصفحات اللي فيها معرض ----------
-const cards = $('grid') && [...$('grid').children]; let fuel = '', kind = '', limit = matchMedia('(max-width: 860px)').matches ? 10 : 24;
+const cards = $('grid') && [...$('grid').children]; const by = {}; let fuel = '', limit = matchMedia('(max-width: 860px)').matches ? 10 : 24;
+const fits = (c, w = by) => (!fuel || c.dataset.fuel === fuel) && (!w.kind || c.dataset.kind === w.kind) && (!w.brand || c.dataset.brand === w.brand) && (!w.budget || (c.dataset.price && +c.dataset.price <= +w.budget)) && matches(c.dataset.s, $('q').value);
 const filter = () => {
-  const q = $('q').value, dir = +$('sort').value, key = c => ({ c, price: +c.dataset.price }), order = dir ? cards.map(key).sort((a, b) => byPrice(dir)(a, b)).map(x => x.c) : cards; let n = 0;
-  for (const c of order) c.hidden = !((!fuel || c.dataset.fuel === fuel) && (!kind || c.dataset.kind === kind) && (!$('brand').value || c.dataset.brand === $('brand').value) && (!$('budget').value || (c.dataset.price && +c.dataset.price <= +$('budget').value)) && matches(c.dataset.s, q)) || ++n > limit;
+  const dir = +by.sort, key = c => ({ c, price: +c.dataset.price }), order = dir ? cards.map(key).sort((a, b) => byPrice(dir)(a, b)).map(x => x.c) : cards; let n = 0;
+  for (const c of order) c.hidden = !fits(c) || ++n > limit;
   $('grid').append(...order); $('rest').hidden = n <= limit; $('rest').textContent = `اعرض كمان (باقي ${n - limit})`;
   $('count').textContent = `${n} سكوتر`; $('none').hidden = n > 0;
 };
@@ -36,9 +37,11 @@ $('find').onkeydown = e => { if (e.key === 'Escape') $('hits').hidden = true; };
 $('find').onsubmit = e => { if (!cards) return; e.preventDefault(); $('hits').hidden = true; $('q').blur(); $('list').scrollIntoView(); };
 if (cards) {
   $('rest').onclick = () => { const first = [...$('grid').children].filter(c => !c.hidden).length; limit += 20; filter(); [...$('grid').children].filter(c => !c.hidden)[first]?.querySelector('a').focus({ preventScroll: true }); };
-  $('sort').onchange = $('brand').onchange = $('budget').onchange = filter;
-  $('kinds').onclick = e => { const b = e.target.closest('button'); if (!b) return; kind = b.dataset.k; press($('kinds'), b); filter(); };
-  $('clear').onclick = () => { $('q').value = $('brand').value = $('budget').value = ''; $('kinds').children[0].click(); $('fuel')?.children[0].click(); filter(); };
+  // كل دايرة بتفتح اختياراتها، وأول ما تختار بتقفل ويتكتب عليها اختيارك
+  const tabs = [...$('tabs').children], panel = t => $(`by-${t.dataset.g}`), open = on => tabs.forEach(t => { panel(t).hidden = t !== on; t.setAttribute('aria-expanded', t === on); });
+  const choose = (t, b) => { const g = t.dataset.g, first = b === panel(t).children[0]; by[g] = b.dataset.v; press(panel(t), b); t.classList.toggle('set', !first); t.lastChild.textContent = first ? t.dataset.t : b.lastChild.textContent; };
+  for (const t of tabs) { choose(t, panel(t).children[0]); t.onclick = () => { for (const b of panel(t).children) b.hidden = b.dataset.v && !cards.some(c => fits(c, { ...by, [t.dataset.g]: b.dataset.v })); open(panel(t).hidden && t); }; panel(t).onclick = e => { const b = e.target.closest('button'); if (!b) return; choose(t, b); open(); t.focus({ preventScroll: true }); filter(); }; }
+  $('clear').onclick = () => { $('q').value = ''; tabs.forEach(t => choose(t, panel(t).children[0])); open(); $('fuel')?.children[0].click(); filter(); };
   if ($('fuel')) $('fuel').onclick = e => { const b = e.target.closest('button'); if (!b) return; fuel = b.dataset.f; press($('fuel'), b); filter(); };
   $('q').value = new URLSearchParams(location.search).get('q') ?? ''; filter();
 }

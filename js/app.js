@@ -107,7 +107,7 @@ const paint = (i, dir) => {
   const k = cur.colors[i], box = document.querySelector('.tools'), stay = dir === undefined && ring[mod(Math.round(goal))]?.[0], first = stay in k.views ? stay : Object.keys(k.views)[0];
   color = i; press($('colors'), $('colors').children[i]); $('cname').textContent = k.n;
   const mine = ring = Object.entries(k.views).sort((a, b) => RING.indexOf(a[0]) - RING.indexOf(b[0]));
-  box.hidden = $('hint').hidden = $('prev').hidden = $('next').hidden = ring.length < 2;
+  box.hidden = $('hint').hidden = ring.length < 2; $('prev').classList.toggle('still', ring.length < 2); $('next').classList.toggle('still', ring.length < 2);
   box.replaceChildren(...ring.map(([n, v], j) => el('button', { type: 'button', ariaLabel: NAMES[n], title: NAMES[n], onclick: () => { const n = ring.length, d = mod(j - Math.round(goal)); step(d > n / 2 ? d - n : d); } }, el('img', { src: tiny(v), alt: '', width: 56, height: 40, draggable: false }))));
   pos = goal = ring.findIndex(r => r[0] === first); vel = 0; mark();
   // كل الزوايا المصغّرة الأول عشان اللفّ يشتغل فورًا، وبعدها الواضحة
@@ -132,7 +132,10 @@ if ($('frames')) {
   v.onpointerdown = e => { if (ring.length < 2) return; x = e.clientX; at = e.timeStamp; vel = 0; held = true; v.setPointerCapture(e.pointerId); v.classList.add('drag'); go(); };
   v.onpointermove = e => { if (!held) return; const d = (x - e.clientX) / 80, dt = Math.max(1, e.timeStamp - at) / 1000; x = e.clientX; at = e.timeStamp; pos += d; vel = vel * .6 + d / dt * .4; goal = pos; };
   v.onpointerup = v.onpointercancel = e => { if (!held) return; held = false; v.classList.remove('drag'); if (e.timeStamp - at > 80) vel = 0; vel = Math.max(-9, Math.min(9, vel)); spin(Math.round(pos + vel * .12)); };
-  $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
+  // على الموبايل السهمين بينقلوا بين السكوترات (اللفّ بالسحب والصور المصغّرة)، وعلى الكمبيوتر بيلفّوا السكوتر
+  const phone = matchMedia('(max-width: 860px)'), hop = d => { const all = own ? list : front, s = all[(all.findIndex(x => x.id === cur.id) + d + all.length) % all.length]; own ? location.href = href(s) : pickBike(s, d); };
+  $('prev').onclick = () => phone.matches ? hop(-1) : step(-1); $('next').onclick = () => phone.matches ? hop(1) : step(1);
+  const label = () => { $('prev').ariaLabel = phone.matches ? 'السكوتر اللي قبله' : 'لفّ السكوتر يمين'; $('next').ariaLabel = phone.matches ? 'السكوتر اللي بعده' : 'لفّ السكوتر شمال'; }; phone.onchange = label; label();
   document.querySelector('.view').onkeydown = e => { const d = { ArrowLeft: 1, ArrowRight: -1 }[e.key]; if (d && ring.length > 1) { e.preventDefault(); step(d); } };
   $('ask').onclick = () => send(`السلام عليكم، عايز أعاين ${[cur.ar, motor(cur)].filter(Boolean).join(' ')} لون ${cur.colors[color].n}.\nموجود؟ وسعره كام النهارده؟${link(cur)}`);
 }

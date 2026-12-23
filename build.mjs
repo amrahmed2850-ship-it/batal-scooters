@@ -10,6 +10,7 @@ const kinds = ['electric', 'petrol'].filter(f => of(f).length);
 const egp = n => n ? `${num(n)} <small>جنيه</small>` : NOPRICE, sub = s => [FUEL[s.fuel], motor(s)].filter(Boolean).join(' · ');
 
 // ---------- أجزاء مشتركة ----------
+const NAV = { electric: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.500 5 13.500h6L10 21.500l9-11.500h-6.500z"/></svg>', petrol: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20.500V5a1.500 1.500 0 0 1 1.500-1.500h6A1.500 1.500 0 0 1 13 5v15.500M2.800 20.500h11.500M4 10.500h9M13 12.500h2a1.500 1.500 0 0 1 1.500 1.500v3a1.700 1.700 0 0 0 3.400 0V8.500L17 5.500"/></svg>', vs: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3.500 7.500 7 4l3.500 3.500M17 20V4M13.500 16.500 17 20l3.500-3.500"/></svg>', pin: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.500s7-6.300 7-11.500a7 7 0 0 0-14 0c0 5.200 7 11.500 7 11.500zM12 12.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z"/></svg>', look: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16.200 16.200 20.500 20.500"/></svg>' };
 const page = ({ dir, title, desc, img, ld, body, id = '', extra = '', hero = '' }) => {
   const root = '../'.repeat(dir.split('/').length - 1), url = abs(dir), html = `<!doctype html>
 <html lang="ar" dir="rtl">
@@ -28,7 +29,7 @@ const page = ({ dir, title, desc, img, ld, body, id = '', extra = '', hero = '' 
 <a class="skip" href="#main">عدّي للمحتوى</a>
 ${S.notice ? `<p class="notice">${esc(S.notice)}</p>\n` : ''}<header><a class="logo" href="${root || './'}">${S.logo ? `<img src="${root}${S.logo}" alt="" width="52" height="52">` : ''}${esc(S.name)}</a>
 <form class="find" id="find" role="search" action="${root || './'}#list"><label class="sr" for="q">ابحث باسم السكوتر</label><input id="q" name="q" type="search" placeholder="ابحث بالاسم: فيسبا، جيت، كهرباء" autocomplete="off"><button>بحث</button><div class="hits" id="hits" hidden></div></form>
-<nav aria-label="أقسام الموقع">${kinds.map(f => `<a href="${root}${f}/"${dir === `${f}/` ? ' aria-current="page"' : ''}>${FUEL[f]}</a>`).join('')}<a class="wide" href="${root}#compare">قارن</a><a href="#visit">زورنا</a></nav></header>
+<nav aria-label="أقسام الموقع">${kinds.map(f => `<a href="${root}${f}/"${dir === `${f}/` ? ' aria-current="page"' : ''}>${NAV[f]}${FUEL[f]}</a>`).join('')}<a class="wide" href="${root}#compare">${NAV.vs}قارن</a><a ${S.map ? `href="${esc(S.map)}" target="_blank" rel="noopener" aria-label="زورنا، المكان على جوجل ماب"` : 'href="#visit"'}>${NAV.pin}زورنا</a></nav><button type="button" class="look" id="look" aria-label="ابحث باسم السكوتر" aria-expanded="false" aria-controls="find">${NAV.look}</button></header>
 <main id="main">
 ${body(root)}
 </main>

@@ -12,7 +12,20 @@ const link = s => S.demo ? '' : `\n${new URL(href(s), location.href)}`;
 $('hello').onclick = () => send(`السلام عليكم، شفت موقع ${S.name} وعايز أستفسر.`);
 // في صفحة السكوتر، واتساب الشريط السفلي بيبعت اسم الموديل واللون
 $('hello2').onclick = () => $(own ? 'ask' : 'hello').click();
-$('seek').onclick = () => { scrollTo({ top: 0, behavior: 'instant' }); $('q').focus(); };
+// على الموبايل خانة البحث مستخبية ورا زرار العدسة
+const look = on => { document.querySelector('header').classList.toggle('open', on); $('look').setAttribute('aria-expanded', on); if (on) $('q').focus(); };
+$('look').onclick = () => look(!document.querySelector('header').classList.contains('open'));
+$('seek').onclick = () => { scrollTo({ top: 0, behavior: 'instant' }); look(true); };
+
+// ---------- الانتقال بين الصفحات: سكوتر ماشي لحد ما الصفحة تجهز ----------
+const ride = () => {
+  if (!$('ride')) document.body.append(el('div', { id: 'ride', role: 'status', innerHTML: `<svg viewBox="0 0 220 140" width="220" height="140" aria-hidden="true"><g class="road"><path d="M-60 129h340"/></g><g class="wind"><path d="M184 52h26M190 70h34M182 88h22"/></g><g class="moto"><path class="beam" d="M48 40 0 28v40z"/><path class="line" d="M62 26 50 106M62 26l20-7"/><path class="body" d="M54 34c4-8 14-8 16 1l9 47h32c-2-14 4-24 14-26h40c14 2 20 16 19 32l-3 10h-26c-3-12-25-12-28 2H78c-6 0-10-4-12-10z"/><path class="seat" d="M110 50c10-6 46-8 62-2 4 2 3 8-2 8h-58c-4 0-5-4-2-6z"/><circle class="lamp" cx="53" cy="40" r="6"/></g><g class="wheel"><circle cx="50" cy="108" r="18"/><path d="M50 95v26M37 108h26"/></g><g class="wheel"><circle cx="156" cy="108" r="18"/><path d="M156 95v26M143 108h26"/></g></svg><p>ثانية واحدة، جايين في السكة</p>` }));
+  $('ride').hidden = false; clearTimeout(ride.off); ride.off = setTimeout(() => { $('ride').hidden = true; }, 12000);
+};
+// الصفحة بتبدأ تتحمّل فورًا والسكوتر بيبان 350 مللي على الأقل
+const leave = url => { ride(); fetch(url, { priority: 'high' }).catch(() => {}); setTimeout(() => { location.href = url; }, calm ? 0 : 350); };
+addEventListener('pageshow', () => { if ($('ride')) $('ride').hidden = true; });
+document.addEventListener('click', e => { const a = e.target.closest?.('a'); if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target || a.origin !== location.origin || a.pathname === location.pathname) return; e.preventDefault(); leave(a.href); });
 
 if ($('say')) $('say').onclick = () => send(`السلام عليكم، اشتريت من ${S.name} وده رأيي:\nالاسم:\nالسكوتر:\nرأيي:\nموافق إن الرأي يتنشر على الموقع: نعم / لا`);
 
@@ -34,7 +47,7 @@ $('q').onfocus = hits;
 document.addEventListener('click', e => { if (!$('find').contains(e.target)) $('hits').hidden = true; });
 $('find').onfocusout = e => { if (e.relatedTarget && !$('find').contains(e.relatedTarget)) $('hits').hidden = true; };
 $('find').onkeydown = e => { if (e.key === 'Escape') $('hits').hidden = true; };
-$('find').onsubmit = e => { if (!cards) return; e.preventDefault(); $('hits').hidden = true; $('q').blur(); $('list').scrollIntoView(); };
+$('find').onsubmit = e => { if (!cards) return ride(); e.preventDefault(); $('hits').hidden = true; $('q').blur(); $('list').scrollIntoView(); };
 if (cards) {
   $('rest').onclick = () => { const first = [...$('grid').children].filter(c => !c.hidden).length; limit += 20; filter(); [...$('grid').children].filter(c => !c.hidden)[first]?.querySelector('a').focus({ preventScroll: true }); };
   // كل دايرة بتفتح اختياراتها، وأول ما تختار بتقفل ويتكتب عليها اختيارك
@@ -132,10 +145,10 @@ if ($('frames')) {
   v.onpointerdown = e => { if (ring.length < 2) return; x = e.clientX; at = e.timeStamp; vel = 0; held = true; v.setPointerCapture(e.pointerId); v.classList.add('drag'); go(); };
   v.onpointermove = e => { if (!held) return; const d = (x - e.clientX) / 80, dt = Math.max(1, e.timeStamp - at) / 1000; x = e.clientX; at = e.timeStamp; pos += d; vel = vel * .6 + d / dt * .4; goal = pos; };
   v.onpointerup = v.onpointercancel = e => { if (!held) return; held = false; v.classList.remove('drag'); if (e.timeStamp - at > 80) vel = 0; vel = Math.max(-9, Math.min(9, vel)); spin(Math.round(pos + vel * .12)); };
-  // على الموبايل السهمين بينقلوا بين السكوترات (اللفّ بالسحب والصور المصغّرة)، وعلى الكمبيوتر بيلفّوا السكوتر
-  const phone = matchMedia('(max-width: 860px)'), hop = d => { const all = own ? list : front, s = all[(all.findIndex(x => x.id === cur.id) + d + all.length) % all.length]; own ? location.href = href(s) : pickBike(s, d); };
-  $('prev').onclick = () => phone.matches ? hop(-1) : step(-1); $('next').onclick = () => phone.matches ? hop(1) : step(1);
-  const label = () => { $('prev').ariaLabel = phone.matches ? 'السكوتر اللي قبله' : 'لفّ السكوتر يمين'; $('next').ariaLabel = phone.matches ? 'السكوتر اللي بعده' : 'لفّ السكوتر شمال'; }; phone.onchange = label; label();
+  // في هيرو الرئيسية على الموبايل السهمين بينقلوا بين السكوترات، وفي صفحة السكوتر وعلى الكمبيوتر بيلفّوه
+  const small = matchMedia('(max-width: 860px)'), phone = () => !own && small.matches, hop = d => pickBike(front[(front.findIndex(x => x.id === cur.id) + d + front.length) % front.length], d);
+  $('prev').onclick = () => phone() ? hop(-1) : step(-1); $('next').onclick = () => phone() ? hop(1) : step(1);
+  const label = () => { $('prev').ariaLabel = phone() ? 'السكوتر اللي قبله' : 'لفّ السكوتر يمين'; $('next').ariaLabel = phone() ? 'السكوتر اللي بعده' : 'لفّ السكوتر شمال'; }; small.onchange = label; label();
   document.querySelector('.view').onkeydown = e => { const d = { ArrowLeft: 1, ArrowRight: -1 }[e.key]; if (d && ring.length > 1) { e.preventDefault(); step(d); } };
   $('ask').onclick = () => send(`السلام عليكم، عايز أعاين ${[cur.ar, motor(cur)].filter(Boolean).join(' ')} لون ${cur.colors[color].n}.\nموجود؟ وسعره كام النهارده؟${link(cur)}`);
 }

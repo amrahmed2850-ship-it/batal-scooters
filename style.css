@@ -108,9 +108,14 @@ dialog{margin:auto;max-width:min(30rem,92vw);border:0;border-radius:20px;padding
 
 /* شاشة الانتقال */
 @view-transition{navigation:auto}
-#ride{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;gap:1rem;background:radial-gradient(60% 45% at 50% 48%,#3d3022,#131416);color:var(--on);font-weight:500;animation:ride-in .15s both}
-#ride svg{overflow:hidden}#ride path{stroke-linecap:round;stroke-linejoin:round}.road path{stroke:#ffffff59;stroke-width:4;stroke-dasharray:26 18;animation:road .35s linear infinite}.wind path{stroke:#ffffff40;stroke-width:3;animation:wind .6s ease-in-out infinite}.moto{animation:bump .35s ease-in-out infinite}.line{fill:none;stroke:#cfd3d8;stroke-width:6}.body{fill:var(--amber)}.seat{fill:#0c0d0e}.lamp{fill:#fff3d6}.beam{fill:#ffd98a40}.wheel{transform-box:fill-box;transform-origin:center;animation:roll .45s linear infinite}.wheel circle{fill:#1b1d20;stroke:#8d9298;stroke-width:6}.wheel path{stroke:#cfd3d8;stroke-width:3}
-@keyframes ride-in{from{opacity:0}}@keyframes road{to{stroke-dashoffset:-44}}@keyframes wind{50%{transform:translateX(10px);opacity:.3}}@keyframes bump{50%{transform:translateY(-2.5px)}}@keyframes roll{to{transform:rotate(-360deg)}}
+::view-transition-old(root){z-index:1;animation:iris .75s both;mix-blend-mode:normal}::view-transition-new(root){animation:none;mix-blend-mode:normal}
+@keyframes iris{0%{clip-path:circle(90vmax at 50% 42%);animation-timing-function:cubic-bezier(.3,0,.2,1)}50%{clip-path:circle(26vmin at 50% 42%)}70%{clip-path:circle(31vmin at 50% 42%);animation-timing-function:ease-in}to{clip-path:circle(0 at 50% 42%)}}
+#ride{position:fixed;inset:0;z-index:50;overflow:hidden;background:linear-gradient(#7fd0ff,#c9f0ff 50%,#8bd450 50%);animation:ride-in .5s cubic-bezier(.3,0,.2,1) both}
+#ride svg{position:absolute;left:50%;top:50%;width:max(min(130vw,640px),46vw);aspect-ratio:4/3;translate:-50% -71.4%;overflow:visible}
+#ride p{position:absolute;inset:auto 0 max(12vh,70px);margin:0;text-align:center;font:700 clamp(1.4rem,6vw,2.4rem) Alexandria,Tahoma,sans-serif;color:#fff;-webkit-text-stroke:8px #3a2e56;paint-order:stroke fill;animation:bump .4s ease-in-out infinite}
+.ink{stroke:#3a2e56;stroke-width:5;stroke-linejoin:round;stroke-linecap:round;fill:none}.ink .thin,.face path{stroke:#3a2e56;stroke-width:3.5;stroke-linecap:round;fill:none}.ink .dot,.face circle{fill:#3a2e56;stroke:none}.ink .limb{stroke:#2a5fb8;stroke-width:13}.puff circle{fill:#fff;transform-box:fill-box;transform-origin:center;animation:puff .9s linear infinite}.puff circle:nth-child(2){animation-delay:-.3s}.puff circle:nth-child(3){animation-delay:-.6s}
+.far{animation:pass 5s linear infinite}.town{animation:pass 1.8s linear infinite}.lane{animation:pass .7s linear infinite}.toy{animation:bump .4s ease-in-out infinite}.spin,.sun{transform-box:fill-box;transform-origin:center;animation:roll .5s linear infinite}.sun{animation:roll 9s linear infinite}.scarf{transform-box:fill-box;transform-origin:left;animation:flap .3s ease-in-out infinite}
+@keyframes ride-in{from{clip-path:circle(0 at var(--x) var(--y))}to{clip-path:circle(150vmax at var(--x) var(--y))}}@keyframes pass{to{transform:translateX(200px)}}@keyframes bump{50%{transform:translateY(-5px)}}@keyframes roll{to{transform:rotate(-360deg)}}@keyframes flap{50%{transform:rotate(-9deg) scaleX(.9)}}@keyframes puff{to{transform:translate(60px,-34px) scale(2.4);opacity:0}}
 .stage:not(.home) .go.still{display:none}
 @media (min-width:861px){.go.still{display:none}}
 @media (max-width:1100px){.foot{grid-template-columns:1fr 1fr}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -140,4 +145,4 @@ dialog{margin:auto;max-width:min(30rem,92vw);border:0;border-radius:20px;padding
   .dock{position:fixed;inset:auto 0 0;z-index:8;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--dark);color:var(--on);box-shadow:0 -1px 0 #ffffff1c,0 -10px 24px #0003;padding-bottom:env(safe-area-inset-bottom)}.dock>*{display:grid;place-content:center;justify-items:center;gap:1px;min-height:60px;text-decoration:none;font-weight:600;font-size:.84rem;line-height:1.4}.dock .wa{background:var(--amber);color:var(--dark)}.tray{bottom:72px}
 }
 @media (hover:none){.go:hover{background:#1b1d20cc;color:var(--on)}.go:active{background:var(--amber);color:var(--dark)}.card:hover,.card:hover .shot img{transform:none}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}

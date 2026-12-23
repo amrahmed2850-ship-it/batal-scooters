@@ -17,15 +17,30 @@ const look = on => { document.querySelector('header').classList.toggle('open', o
 $('look').onclick = () => look(!document.querySelector('header').classList.contains('open'));
 $('seek').onclick = () => { scrollTo({ top: 0, behavior: 'instant' }); look(true); };
 
-// ---------- الانتقال بين الصفحات: سكوتر ماشي لحد ما الصفحة تجهز ----------
-const ride = () => {
-  if (!$('ride')) document.body.append(el('div', { id: 'ride', role: 'status', innerHTML: `<svg viewBox="0 0 220 140" width="220" height="140" aria-hidden="true"><g class="road"><path d="M-60 129h340"/></g><g class="wind"><path d="M184 52h26M190 70h34M182 88h22"/></g><g class="moto"><path class="beam" d="M48 40 0 28v40z"/><path class="line" d="M62 26 50 106M62 26l20-7"/><path class="body" d="M54 34c4-8 14-8 16 1l9 47h32c-2-14 4-24 14-26h40c14 2 20 16 19 32l-3 10h-26c-3-12-25-12-28 2H78c-6 0-10-4-12-10z"/><path class="seat" d="M110 50c10-6 46-8 62-2 4 2 3 8-2 8h-58c-4 0-5-4-2-6z"/><circle class="lamp" cx="53" cy="40" r="6"/></g><g class="wheel"><circle cx="50" cy="108" r="18"/><path d="M50 95v26M37 108h26"/></g><g class="wheel"><circle cx="156" cy="108" r="18"/><path d="M156 95v26M143 108h26"/></g></svg><p>ثانية واحدة، جايين في السكة</p>` }));
+// ---------- الانتقال بين الصفحات: مشهد كرتون بيفتح من مكان الضغطة، وبيقفل على السكوتر لما الصفحة الجديدة تجهز (::view-transition في style.css) ----------
+const strip = (cls, id) => `<g class="${cls}">${[-800, -600, -400, -200, 0, 200, 400, 600, 800, 1000].map(x => `<use href="#${id}" x="${x}"/>`).join('')}</g>`;
+const toon = () => `<svg viewBox="0 0 400 300" aria-hidden="true"><defs>
+<g id="far"><path d="M0 214q50-70 100 0zM90 214q56-104 116 0z" fill="#7ed3a2"/><g fill="#fff"><circle cx="40" cy="58" r="15"/><circle cx="60" cy="48" r="20"/><circle cx="82" cy="58" r="15"/><rect x="38" y="56" width="46" height="17" rx="8"/></g></g>
+<g id="town" class="ink"><path d="M10 214v-54h48v54z" fill="#ffd45e"/><path d="M2 162l32-32 32 32z" fill="#ff6b5e"/><path d="M26 214v-26h16v26z" fill="#6b4a9c"/><path d="M92 214v-24" /><circle cx="92" cy="172" r="21" fill="#4fbf63"/><path d="M126 214v-78h40v78z" fill="#ff9ec4"/><path d="M136 150h20v16h-20zM136 178h20v16h-20z" fill="#fff"/><path d="M186 214v-14"/><circle cx="186" cy="192" r="13" fill="#7fd257"/></g>
+<g id="lane"><path d="M20 268h60M120 268h60" stroke="#fff" stroke-width="8" stroke-linecap="round"/></g></defs>
+<g class="sun"><path d="M330 8v104M278 60h104M293 23l74 74M367 23l-74 74" stroke="#ffc83d" stroke-width="11" stroke-linecap="round"/><circle cx="330" cy="60" r="31" fill="#ffe066"/></g><g class="face"><circle cx="321" cy="56" r="4"/><circle cx="339" cy="56" r="4"/><path d="M319 67q11 11 22 0"/></g>
+${strip('far', 'far')}${strip('town', 'town')}<path d="M-800 214h2000v90h-2000z" fill="#8bd450"/><path d="M-800 234h2000v52h-2000z" fill="#5a4f78"/>${strip('lane', 'lane')}
+<g class="puff"><circle cx="300" cy="232" r="9"/><circle cx="300" cy="232" r="9"/><circle cx="300" cy="232" r="9"/></g>
+<g class="toy ink"><path class="scarf" d="M250 122q26-12 48 2q-12 4-14 12q-18-6-34 0z" fill="#ff5a5a"/>
+<path d="M212 176q-6-50 26-52q34 2 32 52z" fill="#3f8cff"/><circle cx="234" cy="94" r="27" fill="#ffd9b8"/><path d="M203 90a31 31 0 0 1 62 6l-20 2q-6-10-42-8z" fill="#ff5a5a"/><path class="thin" d="M212 106q7 8 15 2"/><circle class="dot" cx="214" cy="97" r="3.6"/><circle class="dot" cx="227" cy="97" r="3.6"/>
+<path d="M168 134l-8-30 22-6"/><path d="M160 228C148 190 154 152 162 132l20-2c4 32 4 58 14 72h22c4-26 18-34 44-32c24 2 30 26 24 52l-8 6h-56l-46 2z" fill="#ff9d2e"/>
+<path class="limb" d="M232 172l-24 14-6 18"/><path d="M212 172q30-14 68-2q8 10-4 14h-58q-10-2-6-12z" fill="#6b4a9c"/><path class="limb arm" d="M236 138L184 108"/><circle cx="156" cy="140" r="11" fill="#ffe066"/>
+<g class="spin"><circle cx="142" cy="234" r="25" fill="#3a2e56"/><circle cx="142" cy="234" r="13" fill="#fff"/><path class="thin" d="M142 222v24M130 234h24"/></g><g class="spin"><circle cx="254" cy="234" r="25" fill="#3a2e56"/><circle cx="254" cy="234" r="13" fill="#fff"/><path class="thin" d="M254 222v24M242 234h24"/></g>
+<path d="M112 222q6-26 32-26q22 0 28 20z" fill="#ff5a5a"/></g></svg><p>بيب بيب! جايين حالًا</p>`;
+const ride = (x = innerWidth / 2, y = innerHeight / 2) => {
+  if (!$('ride')) document.body.append(el('div', { id: 'ride', role: 'status', innerHTML: toon() }));
+  $('ride').style.setProperty('--x', `${x}px`); $('ride').style.setProperty('--y', `${y}px`);
   $('ride').hidden = false; clearTimeout(ride.off); ride.off = setTimeout(() => { $('ride').hidden = true; }, 12000);
 };
-// الصفحة بتبدأ تتحمّل فورًا والسكوتر بيبان 350 مللي على الأقل
-const leave = url => { ride(); fetch(url, { priority: 'high' }).catch(() => {}); setTimeout(() => { location.href = url; }, calm ? 0 : 350); };
+// الصفحة بتبدأ تتحمّل فورًا، والمشهد بيبان 650 مللي على الأقل عشان الدايرة تفتح بالكامل
+const leave = (url, x, y) => { ride(x, y); fetch(url, { priority: 'high' }).catch(() => {}); setTimeout(() => { location.href = url; }, calm ? 0 : 650); };
 addEventListener('pageshow', () => { if ($('ride')) $('ride').hidden = true; });
-document.addEventListener('click', e => { const a = e.target.closest?.('a'); if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target || a.origin !== location.origin || a.pathname === location.pathname) return; e.preventDefault(); leave(a.href); });
+document.addEventListener('click', e => { const a = e.target.closest?.('a'); if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target || a.origin !== location.origin || a.pathname === location.pathname) return; e.preventDefault(); leave(a.href, e.clientX || undefined, e.clientY || undefined); });
 
 if ($('say')) $('say').onclick = () => send(`السلام عليكم، اشتريت من ${S.name} وده رأيي:\nالاسم:\nالسكوتر:\nرأيي:\nموافق إن الرأي يتنشر على الموقع: نعم / لا`);
 
@@ -70,7 +85,7 @@ $('drop').onclick = () => { picks = []; tray(); };
 $('vs').onclick = () => { const [a, b] = picks; picks = []; tray(); if (!$('table')) return void (location.href = `${root || './'}?a=${a}&b=${b}#compare`); $('a').value = a; $('b').value = b; $('a').onchange(); $('compare').scrollIntoView(); };
 
 // ---------- المسرح ----------
-const NAMES = { s: 'الجنب اليمين', q: 'من قدام يمين', f: 'الوش', ql: 'من قدام شمال', l: 'الجنب الشمال', bl: 'من ورا شمال', b: 'من ورا يمين' }, RING = Object.keys(NAMES);
+const NAMES = { s: 'الجنب اليمين', q: 'من قدام يمين', f: 'الوش', ql: 'من قدام شمال', l: 'الجنب الشمال', bl: 'من ورا شمال', r: 'من ورا', b: 'من ورا يمين' }, RING = Object.keys(NAMES);
 let cur, color = 0, ring = [], pos = 0, goal = 0, vel = 0, held = false, raf = 0;
 const move = (e, from, ms) => calm || e.animate([from, {}], { duration: ms, easing: 'cubic-bezier(.2,.8,.2,1)' });
 
@@ -97,10 +112,12 @@ const frame = (v, priority) => {
 const mod = i => (i % ring.length + ring.length) % ring.length, ramp = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 // pos رقم مستمر: 2.4 يعني بين الزاوية 2 و3. الاتنين بياخدوا نفس العرض والطول في نفس اللحظة، والتبديل بينهم في النص
 const draw = () => {
-  const lo = Math.floor(pos), near = Math.round(pos), ok = i => frame(ring[mod(i)][1]).fit; let t = pos - lo; t = t * t * (3 - 2 * t); let A = ok(lo), B = ok(lo + 1);
+  // الوش والضهر متصورين أقرب من الجنب، فبيتصغّروا لطول الجنب عشان السكوتر مايكبرش وهو بيلف
+  const side = ring.find(r => r[0] === 's' || r[0] === 'l'), tall = side && frame(side[1]).fit?.h * 1.05 || 1;
+  const lo = Math.floor(pos), near = Math.round(pos), ok = i => { const f = frame(ring[mod(i)][1]).fit, k = f && Math.min(1, tall / f.h); return f && { c: f.c, w: f.w * k, h: f.h * k, raw: f }; }; let t = pos - lo; t = t * t * (3 - 2 * t); let A = ok(lo), B = ok(lo + 1);
   if (!A && !B) return; if (!A) { t = 1; A = B; } if (!B) { t = 0; B = A; }
   const mix = k => A[k] ** (1 - t) * B[k] ** t, look = new Map();
-  const put = (i, f, turn, opacity) => { const s = mix('w') / f.w; look.set(mod(i), { opacity, transform: `translateX(${((mix('c') - .5 - (f.c - .5) * s) * 100).toFixed(2)}%) scale(${s.toFixed(4)},${(mix('h') / f.h).toFixed(4)}) rotateY(${turn.toFixed(2)}deg)` }); };
+  const put = (i, f, turn, opacity) => { const s = mix('w') / f.raw.w; look.set(mod(i), { opacity, transform: `translateX(${((mix('c') - .5 - (f.c - .5) * s) * 100).toFixed(2)}%) scale(${s.toFixed(4)},${(mix('h') / f.raw.h).toFixed(4)}) rotateY(${turn.toFixed(2)}deg)` }); };
   if (t < .66) put(lo, A, -t * 24, 1 - ramp(t, .5, .66)); if (t > .34) put(lo + 1, B, (1 - t) * 24, ramp(t, .34, .5));
   const mine = ring.map(r => frame(r[1]).box);
   mine.forEach((b, i) => { b.classList.remove('out'); b.classList.toggle('on', i === mod(t === 1 ? lo + 1 : t === 0 ? lo : near)); Object.assign(b.style, look.get(i) ?? { opacity: 0, transform: 'none' }); if (b.parentNode !== $('frames')) $('frames').append(b); });

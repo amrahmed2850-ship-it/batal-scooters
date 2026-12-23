@@ -19,6 +19,8 @@ window.SHOP = {
   hours: 'المواعيد: اسأل المعرض',
   social: { tiktok: 'https://www.tiktok.com/@el_batalscooters', facebook: '', instagram: '' },
   // ترتيب العرض. اللي مش عندك احذفه، والسعر والحالة لو سيبتهم بياخد السعر الاسترشادي
+  // موديلات الواجهة: اختار اللي صورها أوضح وزواياها أكتر، والأول هو اللي بيفتح بيه الموقع
+  front: ['jet14', 'vespa', 'keet', 'e368', 'st', 'xroad', 'zontes', 'k368', 'voltway', 'xmax', 'adx300', 'gts', 'g2', 'cruisym400'],
   stock: [
     { id: 'e368' }, { id: 'k368' }, { id: 'xroad' }, { id: 'dayun' }, { id: 'jet14' }, { id: 'keet' }, { id: 'vespa' }, { id: 'tank' },
     { id: 'zontes' }, { id: 'maximus' }, { id: 'st' }, { id: 'lancer' }, { id: 'husky' }, { id: 'g2' }, { id: 'x5pro' }, { id: 'nixon' },

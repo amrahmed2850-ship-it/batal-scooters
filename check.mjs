@@ -2,6 +2,9 @@
 import assert from 'node:assert'; import { existsSync, readFileSync, statSync } from 'node:fs'; import vm from 'node:vm'; import { fileURLToPath } from 'node:url'; import { join, dirname } from 'node:path';
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
 const { stockOf, monthly, searchText, matches, num } = await import('./js/data.js'), { PHOTOS } = await import('./js/photos.js'), w = {}; vm.runInNewContext(readFileSync('shop.js', 'utf8'), { window: w }); const S = w.SHOP, stock = stockOf(S);
+const { perks, edges } = await import('./js/extra.js');
+assert.deepEqual(edges({ price: 100, kg: 90, speed: 80 }, { price: 80, kg: 100 }), [['أخف 10 كيلو'], ['أوفر 20 جنيه']]); for (const s of stock) assert(perks(s).length >= 1 && perks(s).length <= 3, `مميزات ${s.id}`);
+for (const i of [...Object.keys(S.year ?? {}), ...(S.versus ?? []).flat()]) assert(stock.some(s => s.id === i), `year أو versus: ${i} مش في stock`);
 assert.deepEqual(monthly(100000, 20000, 12, 0.25), { left: 80000, month: 8334, total: 120008 });
 assert.equal(new Set(stock.map(s => s.slug)).size, stock.length, 'موديل مكرر في stock');
 for (const s of stock) { assert((s.price === undefined || s.price > 0) && ['petrol', 'electric'].includes(s.fuel), s.id); for (const c of PHOTOS[s.id]) for (const f of [...Object.values(c.views), c.side].filter(Boolean)) for (const p of [`photos/${f}.webp`, `photos/h/${f}.webp`, `photos/r/${f}.webp`, `photos/t/${f}.webp`, `photos/og/${f}.jpg`]) assert(existsSync(p), `صورة ناقصة ${p}، شغّل tools/images.py`); }

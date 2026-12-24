@@ -1,5 +1,6 @@
 import { stockOf, monthly, num, motor, rangeOf, searchText, matches, FUEL, priceWord, NOPRICE, byPrice } from './data.js';
 import { PHOTOS, pic } from './photos.js';
+import { perks, edges } from './extra.js';
 const $ = id => document.getElementById(id), S = window.SHOP, root = document.body.dataset.root, own = document.body.dataset.id, list = stockOf(S).map(s => ({ ...s, colors: PHOTOS[s.id] }));
 const egp = n => n ? `${num(n)} <small>جنيه</small>` : NOPRICE, big = v => `${root}photos/h/${v}.webp`, tiny = v => `${root}photos/r/${v}.webp`, small = v => `${root}photos/t/${v}.webp`, href = s => `${root}scooters/${s.slug}/`;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, ASK = 'اسأل المعرض';
@@ -135,11 +136,12 @@ const show = (id, dir = 0) => {
   $('ghost').textContent = cur.name; $('ghost').style.setProperty('--n', Math.max(cur.name.length, 6));
   $('kind').textContent = `${cur.brand} · ${FUEL[cur.fuel]}`; $('name').textContent = cur.ar; $('line').textContent = cur.line;
   $('specs').replaceChildren(...[['الموتور', motor(cur)], ['القوة', cur.hp && `${cur.hp} حصان`], ['السرعة', cur.watt && cur.speed && `${cur.speed} كم/س`], ['المدى', cur.range && `${cur.range[1]} كم`], ['الوزن', cur.kg && `${cur.kg} كيلو`], ['البنزين', cur.tank && `${cur.tank} لتر`]].filter(r => r[1]).map(([t, v]) => el('div', {}, el('dt', { textContent: t }), el('dd', { innerHTML: v.replace(/ (.+)/, ' <small>$1</small>') }))));
+  const year = S.year?.[cur.id]; $('perks').replaceChildren(...(year ? [el('li', { className: 'new', textContent: `إصدار ${year}` })] : []), ...perks(cur).map(p => el('li', { textContent: p })));
   $('plabel').textContent = priceWord(cur); $('price').innerHTML = egp(cur.price); $('note').textContent = cur.tag ?? ''; $('note').hidden = !cur.tag;
   $('colors').replaceChildren(...cur.colors.map((k, i) => { const b = el('button', { type: 'button', ariaLabel: k.n, title: k.n, onclick: () => paint(i) }); b.style.setProperty('--p', k.paint); return b; }));
   if ($('more')) $('more').href = href(cur);
   if ($('rail')) { const btn = [...$('rail').children].find(b => b.dataset.id === cur.id); press($('rail'), btn); if (btn) $('rail').scrollTo({ left: btn.offsetLeft - ($('rail').clientWidth - btn.offsetWidth) / 2, behavior: calm ? 'auto' : 'smooth' }); }
-  paint(0, dir); if (dir) move($('ghost'), { transform: `translateX(${dir * 6}%)`, opacity: 0 }, 420);
+  paint(0, dir); if (dir) { move($('ghost'), { transform: `translateX(${dir * 6}%)`, opacity: 0 }, 420); move($('perks'), { transform: 'translateY(-14px)', opacity: 0 }, 300); }
   if ($('pm')) { if (cur.price) $('pm').value = cur.id; pay(true); }
 };
 if ($('frames')) {
@@ -164,13 +166,22 @@ $('rail')?.append(...front.map((s, n) => { const b = el('button', { type: 'butto
 const opts = all => ['petrol', 'electric'].map(f => el('optgroup', { label: FUEL[f] }, ...all.filter(s => s.fuel === f).map(s => el('option', { value: s.id, textContent: s.ar })))).filter(g => g.children.length);
 for (const i of ['a', 'b', 'pm']) $(i)?.append(...opts(i === 'pm' ? list.filter(s => s.price) : list));
 if ($('table')) {
-  // [العنوان، النص، الرقم للمقارنة، الأفضل: 1 الأكبر، -1 الأقل، 0 مفيش]
-  const rows = [['السعر', s => s.price && `${num(s.price)} جنيه`, s => s.price, -1], ['بيشتغل بـ', s => FUEL[s.fuel], null, 0], ['الموتور', motor, null, 0], ['القوة', s => s.hp && `${s.hp} حصان`, s => s.hp, 1, 'petrol'], ['السرعة القصوى', s => s.speed && `${s.speed} كم/س`, s => s.speed, 1], ['المدى بالشحنة', rangeOf, s => s.range?.[1], 1, 'electric'], ['تانك البنزين', s => s.tank && `${s.tank} لتر`, s => s.tank, 1, 'petrol'], ['الوزن', s => s.kg && `${s.kg} كيلو`, s => s.kg, -1], ['ارتفاع الكرسي', s => s.seat && `${s.seat} مم`, null, 0]];
+  // [العنوان، النص، الرقم للشريط والمقارنة، الأفضل: 1 الأكبر، -1 الأقل، 0 مفيش، لنوع وقود واحد]
+  const rows = [['السعر', s => s.price && `${num(s.price)} جنيه${s.py ? ` (${s.py})` : ''}`, s => s.price, -1], ['بيشتغل بـ', s => FUEL[s.fuel], null, 0], ['الموتور', motor, null, 0], ['القوة', s => s.hp && `${s.hp} حصان`, s => s.hp, 1, 'petrol'], ['السرعة القصوى', s => s.speed && `${s.speed} كم/س`, s => s.speed, 1], ['المدى بالشحنة', rangeOf, s => s.range?.[1], 1, 'electric'], ['وقت الشحن', s => s.charge, null, 0, 'electric'], ['تانك البنزين', s => s.tank && `${s.tank} لتر`, s => s.tank, 1, 'petrol'], ['الوزن', s => s.kg && `${s.kg} كيلو`, s => s.kg, -1], ['ارتفاع الكرسي', s => s.seat && `${s.seat} مم`, null, 0]];
   const compare = () => {
-    const [a, b] = ['a', 'b'].map(i => list.find(s => s.id === $(i).value)); for (const [i, s] of [['ia', a], ['ib', b]]) { $(i).src = small(pic(s.id, true)); $(i).alt = s.ar; }
-    $('table').innerHTML = `<thead><tr><th scope="col">${a.ar}</th><th></th><th scope="col">${b.ar}</th></tr></thead><tbody>${rows.filter(r => !r[4] || [a, b].some(s => s.fuel === r[4])).map(([t, text, n, w, only]) => { const cell = (x, y) => `<td${w && n(x) && n(y) && (n(x) - n(y)) * w > 0 ? ' class="win"' : ''}>${only && x.fuel !== only ? '—' : text(x) || ASK}</td>`; return `<tr>${cell(a, b)}<th scope="row">${t}</th>${cell(b, a)}</tr>`; }).join('')}</tbody>`;
+    const both = ['a', 'b'].map(i => list.find(s => s.id === $(i).value)), [a, b] = both, wins = edges(a, b), only = $('only').checked;
+    both.forEach((s, n) => {
+      const i = 'ab'[n]; $(`i${i}`).src = small(pic(s.id, true)); $(`i${i}`).alt = s.ar; $(`p${i}`).innerHTML = egp(s.price);
+      $(`w${i}`).replaceChildren(el('h3', { textContent: wins[n].length ? `ليه ${s.ar}؟` : s.ar }), wins[n].length ? el('ul', {}, ...wins[n].map(w => el('li', { textContent: w }))) : el('p', { textContent: 'مفيش رقم معلن يتفوّق فيه هنا.' }), el('p', { className: 'also', textContent: `ومن مميزاته: ${perks(s).join('، ')}.` }), el('a', { className: 'more', href: href(s), textContent: `تفاصيل ${s.ar}` }));
+    });
+    $('table').innerHTML = `<caption class="sr">مقارنة ${a.ar} و${b.ar}</caption><thead><tr><th scope="col">${a.ar}</th><td></td><th scope="col">${b.ar}</th></tr></thead><tbody>${rows.filter(r => (!r[4] || both.some(s => s.fuel === r[4])) && both.some(s => r[1](s)) && !(only && r[1](a) === r[1](b))).map(([t, text, n, w, fuel]) => { const cell = (x, y) => { const v = n?.(x), o = n?.(y), win = w && v && o && (v - o) * w > 0; return `<td${win ? ' class="win"' : ''}>${fuel && x.fuel !== fuel ? '—' : text(x) || ASK}${win ? '<span class="sr"> (الأفضل)</span>' : ''}${v && o ? `<i style="--w:${Math.round(v / Math.max(v, o) * 100)}%"></i>` : ''}</td>`; }; return `<tr>${cell(a, b)}<th scope="row">${t}</th>${cell(b, a)}</tr>`; }).join('')}</tbody>`;
+    [...$('pairs').children].forEach(p => p.setAttribute('aria-pressed', p.dataset.v === `${a.id} ${b.id}`));
   };
-  $('a').value = front[0].id; $('b').value = (front[1] ?? front[0]).id; for (const i of ['a', 'b']) { const v = new URLSearchParams(location.search).get(i); if (list.some(s => s.id === v)) $(i).value = v; } $('a').onchange = $('b').onchange = compare; compare();
+  const set = (a, b) => { $('a').value = a; $('b').value = b; compare(); }, pairs = (S.versus ?? []).filter(p => p.every(i => list.some(s => s.id === i)));
+  $('pairs').append(...pairs.map(p => { const b = el('button', { type: 'button', textContent: p.map(i => list.find(s => s.id === i).ar).join(' ولا '), onclick: () => set(...p) }); b.dataset.v = p.join(' '); return b; }));
+  $('swap').onclick = () => set($('b').value, $('a').value); $('only').onchange = $('a').onchange = $('b').onchange = compare;
+  const q = new URLSearchParams(location.search), first = pairs[0] ?? [list[0].id, (list[1] ?? list[0]).id];
+  set(...['a', 'b'].map((i, n) => list.some(s => s.id === q.get(i)) ? q.get(i) : first[n]));
 }
 
 // ---------- القسط ----------

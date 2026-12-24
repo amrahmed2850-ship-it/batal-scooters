@@ -1,6 +1,6 @@
 // node build.mjs → بيولّد كل صفحات الموقع من shop.js وjs/data.js. متعدّلش ملفات الـHTML بإيدك.
 import { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync, statSync } from 'node:fs'; import { createHash } from 'node:crypto'; import vm from 'node:vm'; import { fileURLToPath } from 'node:url';
-import { stockOf, num, motor, rangeOf, searchText, FUEL, CHECKED, priceWord, NOPRICE, byPrice } from './js/data.js'; import { PHOTOS, pic } from './js/photos.js'; import { content, ELECTRIC_LICENSE } from './content.mjs';
+import { stockOf, num, motor, rangeOf, searchText, FUEL, CHECKED, priceWord, NOPRICE, byPrice } from './js/data.js'; import { PHOTOS, pic } from './js/photos.js'; import { content, ELECTRIC_LICENSE } from './content.mjs'; import { perks } from './js/extra.js';
 process.chdir(fileURLToPath(new URL('.', import.meta.url)));
 const w = {}; vm.runInNewContext(readFileSync('shop.js', 'utf8'), { window: w }); const S = w.SHOP, list = stockOf(S);
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), abs = p => new URL(p, S.url).href;
@@ -21,7 +21,7 @@ const page = ({ dir, title, desc, img, ld, body, id = '', extra = '', hero = '' 
 <meta property="og:type" content="website"><meta property="og:locale" content="ar_EG"><meta property="og:site_name" content="${esc(S.name)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${abs(`photos/og/${img}.jpg`)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%2314161a' stroke-width='7'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" media="print" onload="this.media='all'">${hero ? `\n${['app', 'data', 'more', 'photos'].map(f => `<link rel="modulepreload" href="${root}js/${f}.js">`).join('')}${Object.values(PHOTOS[hero][0].views).map(v => `<link rel="preload" as="image" href="${root}photos/r/${v}.webp" fetchpriority="high">`).join('')}` : ''}
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" media="print" onload="this.media='all'">${hero ? `\n${['app', 'data', 'more', 'photos', 'extra'].map(f => `<link rel="modulepreload" href="${root}js/${f}.js">`).join('')}${Object.values(PHOTOS[hero][0].views).map(v => `<link rel="preload" as="image" href="${root}photos/r/${v}.webp" fetchpriority="high">`).join('')}` : ''}
 <link rel="stylesheet" href="${root}style.css">${S.theme ? `\n<link rel="stylesheet" href="${root}${S.theme}">` : ''}
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': ld }).replace(/</g, '\\u003c')}</script>
 </head>
@@ -66,14 +66,16 @@ ${sets.map(([k, t, os]) => `<div class="opts" id="by-${k}" role="group" aria-lab
 <button class="cta" id="rest" hidden>اعرض الباقي</button>
 <p class="none" id="none" hidden>مفيش سكوتر بالاختيارات دي. <button id="clear">اعرض الكل</button></p>`;
 };
+const banner = s => `${S.year?.[s.id] ? `<li class="new">إصدار ${S.year[s.id]}</li>` : ''}${perks(s).map(p => `<li>${esc(p)}</li>`).join('')}`;
 const stage = (s, root, home) => `<section class="stage${home ? ' home' : ''}" aria-label="عرض السكوتر">
 <div class="view"><div class="room" aria-hidden="true"></div>
 <p class="ghost" id="ghost" dir="ltr" aria-hidden="true" style="--n:${Math.max(s.name.length, 6)}">${s.name}</p>
 <div class="bike"><i class="shade"></i><div class="frames" id="frames" role="img" aria-label="${esc(`سكوتر ${full(s)}`)}"><div class="frame on"><img src="data:image/webp;base64,${readFileSync(`photos/r/${pic(s.id)}.webp`, 'base64')}" alt="${esc(`سكوتر ${full(s)}`)}" width="1000" height="714" draggable="false"></div></div></div>
 <div class="turn"><p class="hint" id="hint">اسحب السكوتر عشان تلفّه</p><div class="tools" role="group" aria-label="زوايا العرض"></div></div><button class="go" id="prev" type="button" aria-label="لفّ السكوتر يمين">›</button><button class="go" id="next" type="button" aria-label="لفّ السكوتر شمال">‹</button></div>
-${home ? `<h1 class="site">سكوترات كهرباء وبنزين في ${esc(S.city)}</h1>` : ''}<div class="info"><div><p class="kind" id="kind">${s.brand} · ${FUEL[s.fuel]}</p>${home ? '<p class="name" id="name">' : '<h1 class="name" id="name">'}${s.ar}${home ? '</p>' : '</h1>'}<p class="line" id="line">${s.line}</p></div>
-<dl class="specs" id="specs"></dl><fieldset class="colors"><legend>اللون: <span id="cname"></span></legend><div id="colors"></div></fieldset></div>
-<div class="buy"><div class="plate"><span id="plabel">${priceWord(s)}</span><strong id="price">${egp(s.price)}</strong></div><p class="note" id="note" hidden></p>${home ? `<a class="more" id="more" href="${root}${path(s)}">كل التفاصيل</a>` : ''}<button class="cta" id="ask">احجز معاينة على واتساب</button></div>
+<div class="title">${home ? `<h1 class="site">سكوترات كهرباء وبنزين في ${esc(S.city)}</h1>` : ''}${home ? '<p class="name" id="name">' : '<h1 class="name" id="name">'}${s.ar}${home ? '</p>' : '</h1>'}<p class="kind" id="kind">${s.brand} · ${FUEL[s.fuel]}</p><p class="line" id="line">${s.line}</p>
+<fieldset class="colors"><legend>اللون: <span id="cname"></span></legend><div id="colors"></div></fieldset></div>
+<ul class="perks" id="perks" aria-label="أهم المميزات">${banner(s)}</ul>
+<div class="deck"><dl class="specs" id="specs"></dl><div class="plate"><span id="plabel">${priceWord(s)}</span><strong id="price">${egp(s.price)}</strong><p class="note" id="note" hidden></p></div>${home ? `<a class="more" id="more" href="${root}${path(s)}">كل التفاصيل</a>` : ''}<button class="cta" id="ask">احجز معاينة على واتساب</button></div>
 ${home ? '<div class="rail" id="rail" role="group" aria-label="اختار الموديل"></div>' : ''}
 </section>`;
 const pay = one => S.installment ? `<section class="wrap pay" id="pay"><div><h2>القسط كام في الشهر؟</h2><p class="lead" id="paylead"></p><div${one ? ' hidden' : ''}><label for="pm">الموديل</label><select id="pm"></select></div>
@@ -109,7 +111,11 @@ page({ dir: '', title: `سكوترات للبيع في ${S.city} كهرباء و
   hero: front.id, body: root => `${stage(front, root, true)}
 <section class="wrap shelf" id="list"><h2>كل السكوترات</h2>${grid(list, root, e0 && p0 ? true : null)}</section>
 <section class="wrap" id="compare"><h2>حطهم جنب بعض</h2><p class="lead">اختار موديلين وشوف الفرق في السعر والمواصفات.</p>
-<div class="duo"><div><label for="a">الأول</label><select id="a"></select><img id="ia" alt="" width="560" height="400" loading="lazy"></div><div><label for="b">التاني</label><select id="b"></select><img id="ib" alt="" width="560" height="400" loading="lazy"></div></div><table id="table"></table></section>
+<div class="pairs" id="pairs" role="group" aria-label="مقارنات جاهزة"></div>
+<div class="arena">${[['a', 'الأول'], ['b', 'التاني']].map(([i, l]) => `<div class="side"><label for="${i}">${l}</label><select id="${i}"></select><img id="i${i}" alt="" width="560" height="400" loading="lazy"><strong id="p${i}"></strong></div>`).join('<button class="swap" id="swap" type="button" aria-label="بدّل مكان السكوترين"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg></button>')}</div>
+<div class="wins" aria-live="polite">${['a', 'b'].map(i => `<div id="w${i}"></div>`).join('')}</div>
+<label class="only"><input type="checkbox" id="only"> اعرض الفروق بس</label>
+<table id="table"></table></section>
 ${list.some(s => s.price) ? pay() : ''}
 ${reviews}` });
 

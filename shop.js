@@ -19,8 +19,12 @@ window.SHOP = {
   hours: 'المواعيد: اسأل المعرض',
   social: { tiktok: 'https://www.tiktok.com/@el_batalscooters', facebook: '', instagram: '' },
   // ترتيب العرض. اللي مش عندك احذفه، والسعر والحالة لو سيبتهم بياخد السعر الاسترشادي
-  // موديلات الواجهة: اختار اللي صورها أوضح وزواياها أكتر، والأول هو اللي بيفتح بيه الموقع
-  front: ['jet14', 'vespa', 'keet', 'e368', 'st', 'xroad', 'zontes', 'k368', 'voltway', 'xmax', 'adx300', 'gts', 'g2', 'cruisym400'],
+  // موديلات الواجهة: الأحدث بس، والأول هو اللي بيفتح بيه الموقع
+  front: ['k368', 'x6pro', 'e368', 'x6max', 'g368', 'x6', 'adx300', 'x6lite', 'x5pro', 'x5'],
+  // سنة نزول الموديل عالميًا (من أخبار الإطلاق، مراجعة ديسمبر 2026). موديل من غير سنة مؤكدة ماتكتبوش
+  year: { x6pro: 2026, x6max: 2026, x6: 2026, x6lite: 2026, k368: 2025, e368: 2025, g368: 2025, x5pro: 2025, x5: 2025, adx300: 2024 },
+  // مقارنات جاهزة بضغطة، والأولى هي اللي بتظهر لوحدها
+  versus: [['jet14', 'st'], ['keet', 'maximus'], ['k368', 'e368'], ['x6pro', 'x6max'], ['zontes', 'vespa']],
   stock: [
     { id: 'e368' }, { id: 'k368' }, { id: 'xroad' }, { id: 'dayun' }, { id: 'jet14' }, { id: 'keet' }, { id: 'vespa' }, { id: 'tank' },
     { id: 'zontes' }, { id: 'maximus' }, { id: 'st' }, { id: 'lancer' }, { id: 'husky' }, { id: 'g2' }, { id: 'x5pro' }, { id: 'nixon' },
